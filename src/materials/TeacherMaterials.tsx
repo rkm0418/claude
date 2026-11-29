@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { formatWhen } from '../lib/format'
 import type { Material } from '../lib/types'
+import Icon from '../ui/Icon'
 import { downloadUrl, listMaterials, uploadMaterial } from './materialsApi'
 
 export default function TeacherMaterials() {
@@ -32,24 +34,39 @@ export default function TeacherMaterials() {
   }
 
   return (
-    <div>
-      <h2>수업 자료</h2>
-      <form onSubmit={submit}>
-        <label>자료 제목 <input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-        <label>
-          PDF 파일 <input type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        </label>
-        <button type="submit" disabled={busy}>자료 올리기</button>
+    <>
+      <div className="page-head">
+        <h1>수업 자료</h1>
+        <p>학생들이 내려받을 PDF 자료를 올리세요.</p>
+      </div>
+      <form className="card" onSubmit={submit}>
+        <h2>자료 올리기</h2>
+        <div className="form">
+          <label className="field">자료 제목<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="자료 제목 입력" /></label>
+          <label className="field">
+            PDF 파일 선택
+            <input type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          </label>
+          {error && <div className="alert" role="alert">{error}</div>}
+          <button type="submit" className="btn" disabled={busy}>자료 올리기</button>
+        </div>
       </form>
-      {error && <p role="alert">{error}</p>}
-      <ul>
-        {items.map((m) => (
-          <li key={m.id}>
-            {m.title}{' '}
-            <button type="button" onClick={async () => window.open(await downloadUrl(m), '_blank')}>열기</button>
-          </li>
-        ))}
-      </ul>
-    </div>
+      {items.length > 0 && (
+        <section className="card">
+          {items.map((m) => (
+            <div className="list-row" key={m.id}>
+              <div className="row">
+                <Icon name="pdf" />
+                <div>
+                  <b>{m.title}</b>
+                  <p>PDF · {formatWhen(m.created_at).split(' · ')[0]}</p>
+                </div>
+              </div>
+              <button type="button" className="btn secondary" onClick={async () => window.open(await downloadUrl(m), '_blank')}>열기</button>
+            </div>
+          ))}
+        </section>
+      )}
+    </>
   )
 }

@@ -57,14 +57,17 @@ export async function listInbox(filter: 'new' | 'all', studentId?: string): Prom
   }))
 }
 
-export async function getThread(id: string): Promise<{ thread: Thread; attachments: Attachment[]; replies: Reply[] }> {
+export async function getThread(
+  id: string,
+): Promise<{ thread: Thread; attachments: Attachment[]; replies: Reply[]; student_name?: string }> {
   const [t, a, r] = await Promise.all([
-    supabase.from('threads').select('*').eq('id', id).single(),
+    supabase.from('threads').select('*, profiles(display_name)').eq('id', id).single(),
     supabase.from('attachments').select('*').eq('thread_id', id).order('page_index'),
     supabase.from('replies').select('*').eq('thread_id', id).order('created_at'),
   ])
   if (t.error) throw t.error
-  return { thread: t.data as Thread, attachments: (a.data ?? []) as Attachment[], replies: (r.data ?? []) as Reply[] }
+  const { profiles, ...thread } = t.data as Thread & { profiles?: { display_name: string } | null }
+  return { thread: thread as Thread, student_name: profiles?.display_name, attachments: (a.data ?? []) as Attachment[], replies: (r.data ?? []) as Reply[] }
 }
 
 export async function markSeen(threadId: string): Promise<void> {

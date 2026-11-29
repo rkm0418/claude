@@ -28,7 +28,7 @@ test('새 글에는 "새 글" 배지가 있고 답변 완료 글에는 없다', 
 test('학생 필터를 고르면 그 학생으로 다시 불러온다', async () => {
   render(<Inbox onOpen={() => {}} />)
   await screen.findByText('김가을 질문')
-  await userEvent.selectOptions(screen.getByLabelText('학생'), 's2')
+  await userEvent.selectOptions(screen.getByLabelText('학생 선택'), 's2')
   expect(listInbox).toHaveBeenLastCalledWith('all', 's2')
 })
 

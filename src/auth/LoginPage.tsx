@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import Icon from '../ui/Icon'
 import { useAuth } from './AuthProvider'
 
 export default function LoginPage() {
@@ -16,18 +17,24 @@ export default function LoginPage() {
   }
 
   return (
-    <form onSubmit={submit} style={{ maxWidth: 360, margin: '15vh auto', padding: 16 }}>
-      <h1>국어 숙제 관리</h1>
-      <label>
+    <form onSubmit={submit} className="login">
+      <div className="brandmark" style={{ width: 48, height: 48, marginBottom: 20, display: 'grid', placeItems: 'center' }}>
+        <Icon name="book" />
+      </div>
+      <div className="page-head">
+        <h1>국어 숙제 관리</h1>
+        <p>계정으로 로그인해 주세요.</p>
+      </div>
+      {error && <div className="alert" role="alert">{error}</div>}
+      <label className="field">
         아이디
-        <input value={id} onChange={(e) => setId(e.target.value)} autoCapitalize="none" autoComplete="username" />
+        <input value={id} onChange={(e) => setId(e.target.value)} autoCapitalize="none" autoComplete="username" placeholder="아이디 입력" />
       </label>
-      <label>
+      <label className="field">
         비밀번호
-        <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
+        <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" placeholder="비밀번호 입력" />
       </label>
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={busy}>로그인</button>
+      <button type="submit" className="btn full" disabled={busy}>로그인</button>
     </form>
   )
 }

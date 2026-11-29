@@ -43,5 +43,22 @@ test('성공하면 create-student를 호출하고 임시 비밀번호 안내를 
     body: { login_id: 'kim_01', display_name: '김민수', password: 'pw1234' },
   })
   expect(await screen.findByText(/임시 비밀번호: pw1234/)).toBeInTheDocument()
-  expect(await screen.findByText('김민수 (kim_01)')).toBeInTheDocument()
+  expect(await screen.findByText('김민수')).toBeInTheDocument()
+  expect(screen.getByText('kim_01')).toBeInTheDocument()
+})
+
+test('비밀번호 재설정은 창에서 새 비밀번호를 받아 reset-student-password를 부른다', async () => {
+  invoke.mockResolvedValue({ data: { ok: true }, error: null })
+  order.mockResolvedValue({ data: [{ id: 'x', role: 'student', display_name: '김민수', login_id: 'kim_01' }], error: null })
+  render(<StudentsPage />)
+  await userEvent.click(await screen.findByRole('button', { name: '비밀번호 재설정' }))
+  await userEvent.type(screen.getByLabelText('새 임시 비밀번호'), 'abc')
+  await userEvent.click(screen.getByRole('button', { name: '완료' }))
+  expect(await screen.findByText('비밀번호는 6자 이상이어야 해요')).toBeInTheDocument()
+  expect(invoke).not.toHaveBeenCalled()
+  await userEvent.clear(screen.getByLabelText('새 임시 비밀번호'))
+  await userEvent.type(screen.getByLabelText('새 임시 비밀번호'), 'newpass1')
+  await userEvent.click(screen.getByRole('button', { name: '완료' }))
+  expect(invoke).toHaveBeenCalledWith('reset-student-password', { body: { student_id: 'x', password: 'newpass1' } })
+  expect(await screen.findByText(/임시 비밀번호: newpass1/)).toBeInTheDocument()
 })

@@ -14,7 +14,7 @@ const data = (seen: boolean) => ({
     { id: 'a1', thread_id: 't1', reply_id: null, file_path: 's/q.jpg', mime: 'image/jpeg', page_index: 0 },
     { id: 'a2', thread_id: 't1', reply_id: null, file_path: 's/doc.pdf', mime: 'application/pdf', page_index: 0 },
   ],
-  replies: [{ id: 'r1', thread_id: 't1', body: '선생님 답변', created_at: '2026-12-02T00:00:00Z' }],
+  replies: [{ id: 'r1', thread_id: 't1', body: '근거를 더 써 보세요', created_at: '2026-12-02T00:00:00Z' }],
 })
 
 beforeEach(() => vi.mocked(markSeen).mockClear())
@@ -22,7 +22,7 @@ beforeEach(() => vi.mocked(markSeen).mockClear())
 test('학생이 열면 안 본 답변을 본 것으로 표시한다', async () => {
   vi.mocked(getThread).mockResolvedValue(data(false) as never)
   render(<ThreadView threadId="t1" role="student" />)
-  expect(await screen.findByText('선생님 답변')).toBeInTheDocument()
+  expect(await screen.findByText('근거를 더 써 보세요')).toBeInTheDocument()
   expect(markSeen).toHaveBeenCalledWith('t1')
 })
 

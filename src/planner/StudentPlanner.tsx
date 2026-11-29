@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { addDays, weekDays } from '../lib/week'
+import Icon from '../ui/Icon'
 import type { Material, PlannerItem } from '../lib/types'
 import { downloadUrl, listMaterials } from '../materials/materialsApi'
 import { listItems, setDone } from './plannerApi'
@@ -49,13 +50,24 @@ export default function StudentPlanner() {
     }
   }
 
+  const end = addDays(weekStart, 6)
   return (
-    <div>
-      <h2>이번 주 숙제</h2>
-      <button onClick={() => setWeekStart(addDays(weekStart, -7))}>이전 주</button>{' '}
-      <button onClick={() => setWeekStart(addDays(weekStart, 7))}>다음 주</button>
-      {error && <p role="alert">{error}</p>}
+    <>
+      <div className="page-head">
+        <h1>이번 주 숙제</h1>
+        <p>요일별 숙제를 확인하세요.</p>
+      </div>
+      <div className="week-nav">
+        <button type="button" className="btn secondary" onClick={() => setWeekStart(addDays(weekStart, -7))}>
+          <Icon name="left" />이전 주
+        </button>
+        <b>{weekStart.getMonth() + 1}.{weekStart.getDate()} – {end.getMonth() + 1}.{end.getDate()}</b>
+        <button type="button" className="btn secondary" onClick={() => setWeekStart(addDays(weekStart, 7))}>
+          다음 주<Icon name="right" />
+        </button>
+      </div>
+      {error && <div className="alert" role="alert">{error}</div>}
       <WeekView weekStart={weekStart} items={items} onToggle={toggle} materials={materials} onOpenMaterial={openMaterial} />
-    </div>
+    </>
   )
 }

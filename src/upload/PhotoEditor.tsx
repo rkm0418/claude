@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import Cropper from 'cropperjs'
 import 'cropperjs/dist/cropper.css'
+import Icon from '../ui/Icon'
 
 interface Props {
   src: Blob
@@ -28,14 +29,19 @@ export default function PhotoEditor({ src, onDone, onCancel }: Props) {
   }
 
   return (
-    <div role="dialog" aria-label="사진 편집" style={{ position: 'fixed', inset: 0, background: '#000', zIndex: 10, display: 'flex', flexDirection: 'column' }}>
-      <div style={{ flex: 1, minHeight: 0 }}>
+    <div className="editor" role="dialog" aria-label="사진 편집">
+      <div className="editor-bar">
+        <button type="button" className="btn" onClick={onCancel}>취소</button>
+        <b>사진 편집</b>
+        <button type="button" className="btn primary" onClick={done}>완료</button>
+      </div>
+      <div className="editor-main" style={{ display: 'block', overflow: 'hidden' }}>
         <img ref={imgRef} src={url} alt="편집할 사진" style={{ maxWidth: '100%', display: 'block' }} />
       </div>
-      <div style={{ display: 'flex', gap: 8, padding: 12, justifyContent: 'center' }}>
-        <button type="button" onClick={onCancel}>취소</button>
-        <button type="button" onClick={() => cropper.current?.rotate(90)}>회전</button>
-        <button type="button" onClick={done}>완료</button>
+      <div className="editor-tools">
+        <button type="button" className="btn" onClick={() => cropper.current?.rotate(90)}>
+          <Icon name="rotate" />회전
+        </button>
       </div>
     </div>
   )

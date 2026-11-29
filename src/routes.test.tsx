@@ -18,6 +18,7 @@ vi.mock('./threads/ReplyBox', async () => (await import('./test-stub')).stub('�
 vi.mock('./materials/StudentMaterials', async () => (await import('./test-stub')).stub('학생 자료'))
 vi.mock('./materials/TeacherMaterials', async () => (await import('./test-stub')).stub('강사 자료'))
 vi.mock('./teacher/Inbox', async () => (await import('./test-stub')).stub('받은 글'))
+vi.mock('./layout/navCounts', () => ({ countNewThreads: async () => 0, countUnseenReplies: async () => 0 }))
 vi.mock('./teacher/StudentsPage', async () => (await import('./test-stub')).stub('학생 관리'))
 
 const at = (path: string) =>

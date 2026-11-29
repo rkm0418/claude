@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
 import type { Attachment } from '../lib/types'
 import { pdfToImages } from '../annotate/pdfToImages'
 import Uploader, { type PendingFile } from '../upload/Uploader'
+import Icon from '../ui/Icon'
 import { fetchBlob, sendReply } from './repliesApi'
 import { getThread } from './threadsApi'
 
@@ -55,47 +56,51 @@ export default function ReplyBox({ threadId, onSent }: { threadId: string; onSen
 
   return (
     <>
-    <form onSubmit={submit}>
-      <h3>답변 쓰기</h3>
-      <label>
-        답변
-        <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} style={{ width: '100%' }} />
-      </label>
+      <form className="card" onSubmit={submit}>
+        <h2>답변 쓰기</h2>
+        <label className="field">
+          답변
+          <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="학생에게 답변을 남겨주세요." />
+        </label>
 
-      <fieldset>
-        <legend>사진 위에 첨삭하기 (선택)</legend>
-        {studentFiles.map((a, i) => (
-          <button type="button" key={a.id} onClick={() => annotate(a)}>
-            {`첨삭 ${i + 1}`}
-          </button>
-        ))}
-        <Uploader value={mine} onChange={setMine} />
-        {mine
-          .filter((m) => m.mime !== 'application/pdf')
-          .map((m) => (
-            <button type="button" key={m.id} aria-label="내 사진 첨삭" onClick={() => setEditing(m.file as Blob)}>
-              내 사진 첨삭
+        <h3>사진 위에 첨삭하기 (선택)</h3>
+        <div className="row wrap" style={{ marginBottom: 12 }}>
+          {studentFiles.map((a, i) => (
+            <button type="button" className="btn secondary" key={a.id} onClick={() => annotate(a)}>
+              <Icon name="pen" />{`첨삭 ${i + 1}`}
             </button>
           ))}
-      </fieldset>
-
-      {pages && (
-        <div role="group" aria-label="쪽 선택">
-          {pages.map((p, i) => (
-            <button type="button" key={i} onClick={() => { setEditing(p); setPages(null) }}>
-              {`${i + 1}쪽`}
-            </button>
-          ))}
-          <button type="button" onClick={() => setPages(null)}>닫기</button>
         </div>
-      )}
+        <Uploader value={mine} onChange={setMine} />
+        <div className="row wrap" style={{ margin: '12px 0' }}>
+          {mine
+            .filter((m) => m.mime !== 'application/pdf')
+            .map((m) => (
+              <button type="button" className="btn secondary" key={m.id} aria-label="내 사진 첨삭" onClick={() => setEditing(m.file as Blob)}>
+                <Icon name="pen" />내 사진 첨삭
+              </button>
+            ))}
+        </div>
 
-      {annotated.length > 0 && <p>첨삭한 사진 {annotated.length}장이 답변에 함께 가요</p>}
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={empty || busy}>보내기</button>
+        {pages && (
+          <div role="group" aria-label="쪽 선택" className="row wrap" style={{ margin: '12px 0' }}>
+            {pages.map((p, i) => (
+              <button type="button" className="btn secondary" key={i} onClick={() => { setEditing(p); setPages(null) }}>
+                {`${i + 1}쪽`}
+              </button>
+            ))}
+            <button type="button" className="btn ghost" onClick={() => setPages(null)}>닫기</button>
+          </div>
+        )}
 
-    </form>
-    {editing && (
+        {annotated.length > 0 && <div className="notice">첨삭한 사진 {annotated.length}장이 답변과 함께 가요</div>}
+        {error && <div className="alert" role="alert" style={{ marginTop: 12 }}>{error}</div>}
+        <div style={{ marginTop: 16 }}>
+          <button type="submit" className="btn" disabled={empty || busy}>보내기</button>
+        </div>
+      </form>
+
+      {editing && (
         <Suspense fallback={<p>불러오는 중…</p>}>
           <AnnotationEditor
             src={editing}

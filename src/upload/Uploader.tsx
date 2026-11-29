@@ -1,4 +1,5 @@
 import { useMemo, useState, type ChangeEvent } from 'react'
+import Icon from '../ui/Icon'
 import PhotoEditor from './PhotoEditor'
 import { prepareImage, validateFile } from './prepareImage'
 
@@ -19,7 +20,7 @@ const newId = () => `pf-${Date.now()}-${counter++}`
 
 function Thumb({ item }: { item: PendingFile }) {
   const url = useMemo(() => URL.createObjectURL(item.file), [item.file])
-  return <img src={url} alt={item.name} style={{ width: 96, height: 96, objectFit: 'cover' }} />
+  return <img src={url} alt={item.name} />
 }
 
 export default function Uploader({ value, onChange }: Props) {
@@ -56,33 +57,46 @@ export default function Uploader({ value, onChange }: Props) {
     setEditing(null)
   }
 
+  const remove = (id: string) => onChange(value.filter((v) => v.id !== id))
+
   return (
     <div>
-      <label>
-        사진/PDF 추가
-        <input type="file" accept="image/*,application/pdf" multiple onChange={pick} />
-      </label>
+      <div className="upload" style={{ position: 'relative' }}>
+        <Icon name="photo" />
+        <b>사진/PDF 추가</b>
+        <span>파일을 선택하거나 끌어다 놓으세요</span>
+        <input
+          type="file"
+          aria-label="사진/PDF 추가"
+          accept="image/*,application/pdf"
+          multiple
+          onChange={pick}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
+        />
+      </div>
       {errors.map((m, i) => (
-        <p key={i} role="alert">{m}</p>
+        <p key={i} className="error-text" role="alert">{m}</p>
       ))}
-      <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {value.map((item) => (
-          <li key={item.id}>
-            {item.mime === 'application/pdf' ? (
-              <>
-                <span aria-hidden>📄 </span>
-                <span>{item.name}</span>
-              </>
+      {value.length > 0 && (
+        <div className="files">
+          {value.map((item) =>
+            item.mime === 'application/pdf' ? (
+              <div className="row" key={item.id}>
+                <span className="badge outline"><Icon name="pdf" />{item.name}</span>
+                <button type="button" className="icon-btn" aria-label="삭제" onClick={() => remove(item.id)}><Icon name="trash" /></button>
+              </div>
             ) : (
-              <>
+              <div className="file" key={item.id}>
                 <Thumb item={item} />
-                <button type="button" aria-label="편집" onClick={() => setEditing(item)}>✏️</button>
-              </>
-            )}
-            <button type="button" aria-label="삭제" onClick={() => onChange(value.filter((v) => v.id !== item.id))}>🗑</button>
-          </li>
-        ))}
-      </ul>
+                <div className="file-tools">
+                  <button type="button" className="icon-btn" aria-label="편집" onClick={() => setEditing(item)}><Icon name="edit" /></button>
+                  <button type="button" className="icon-btn" aria-label="삭제" onClick={() => remove(item.id)}><Icon name="trash" /></button>
+                </div>
+              </div>
+            ),
+          )}
+        </div>
+      )}
       {editing && (
         <PhotoEditor src={editing.file} onDone={(b) => applyEdit(editing, b)} onCancel={() => setEditing(null)} />
       )}

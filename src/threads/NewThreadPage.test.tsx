@@ -28,7 +28,7 @@ test('글만으로 보낼 수 있고 성공하면 onDone을 부른다', async ()
 
 test('사진만으로도 보낼 수 있다(풀이 제출)', async () => {
   render(<NewThreadPage />)
-  await userEvent.click(screen.getByLabelText('풀이 제출'))
+  await userEvent.click(screen.getByRole('button', { name: '풀이 제출' }))
   await userEvent.click(screen.getByRole('button', { name: '사진 추가(모의)' }))
   const send = screen.getByRole('button', { name: '보내기' })
   expect(send).toBeEnabled()

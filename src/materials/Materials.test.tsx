@@ -27,7 +27,7 @@ test('강사 화면은 업로드 폼이 있고 올리면 uploadMaterial을 부�
   render(<TeacherMaterials />)
   await screen.findByText('시 단원')
   await userEvent.type(screen.getByLabelText('자료 제목'), '소설 단원')
-  await userEvent.upload(screen.getByLabelText('PDF 파일'), new File(['%PDF'], 'n.pdf', { type: 'application/pdf' }))
+  await userEvent.upload(screen.getByLabelText('PDF 파일 선택'), new File(['%PDF'], 'n.pdf', { type: 'application/pdf' }))
   await userEvent.click(screen.getByRole('button', { name: '자료 올리기' }))
   expect(uploadMaterial).toHaveBeenCalledWith('소설 단원', expect.any(File))
 })

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { addDays, weekDays } from '../lib/week'
+import Icon from '../ui/Icon'
 import type { Material, PlannerItem, Profile } from '../lib/types'
 import { listMaterials } from '../materials/materialsApi'
 import { addItem, listItems, listStudents } from './plannerApi'
@@ -55,37 +56,50 @@ export default function TeacherPlanner() {
     }
   }
 
+  const end = addDays(weekStart, 6)
   return (
-    <div>
-      <h2>학생별 플래너</h2>
-      <label>
+    <>
+      <div className="page-head">
+        <h1>학생별 플래너</h1>
+        <p>학생을 고르고 일주일 숙제를 배정하세요.</p>
+      </div>
+      <label className="field">
         학생 선택
         <select value={studentId} onChange={(e) => setStudentId(e.target.value)}>
           {students.map((s) => (
             <option key={s.id} value={s.id}>{s.display_name}</option>
           ))}
         </select>
-      </label>{' '}
-      <button onClick={() => setWeekStart(addDays(weekStart, -7))}>이전 주</button>{' '}
-      <button onClick={() => setWeekStart(addDays(weekStart, 7))}>다음 주</button>
-      {error && <p role="alert">{error}</p>}
+      </label>
+      <div className="week-nav">
+        <button type="button" className="btn secondary" onClick={() => setWeekStart(addDays(weekStart, -7))}>
+          <Icon name="left" />이전 주
+        </button>
+        <b>{weekStart.getMonth() + 1}.{weekStart.getDate()} – {end.getMonth() + 1}.{end.getDate()}</b>
+        <button type="button" className="btn secondary" onClick={() => setWeekStart(addDays(weekStart, 7))}>
+          다음 주<Icon name="right" />
+        </button>
+      </div>
+      {error && <div className="alert" role="alert">{error}</div>}
       <WeekView weekStart={weekStart} items={items} materials={materials} />
-      <form onSubmit={submit}>
-        <h3>숙제 추가</h3>
-        <label>날짜 <input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-        <label>제목 <input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-        <label>설명 <input value={description} onChange={(e) => setDescription(e.target.value)} /></label>
-        <label>
-          수업 자료
-          <select value={materialId} onChange={(e) => setMaterialId(e.target.value)}>
-            <option value="">연결 안 함</option>
-            {materials.map((m) => (
-              <option key={m.id} value={m.id}>{m.title}</option>
-            ))}
-          </select>
-        </label>
-        <button type="submit">숙제 추가</button>
+      <form className="card" style={{ marginTop: 20 }} onSubmit={submit}>
+        <h2>숙제 추가</h2>
+        <div className="form">
+          <label className="field">날짜<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+          <label className="field">제목<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="숙제 제목" /></label>
+          <label className="field">설명 (선택)<textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="숙제 설명" style={{ minHeight: 90 }} /></label>
+          <label className="field">
+            수업 자료
+            <select value={materialId} onChange={(e) => setMaterialId(e.target.value)}>
+              <option value="">연결 안 함</option>
+              {materials.map((m) => (
+                <option key={m.id} value={m.id}>{m.title}</option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="btn">숙제 추가</button>
+        </div>
       </form>
-    </div>
+    </>
   )
 }

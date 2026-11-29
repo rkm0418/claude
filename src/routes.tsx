@@ -15,10 +15,11 @@ import NewThreadPage from './threads/NewThreadPage'
 import ReplyBox from './threads/ReplyBox'
 import StudentThreads from './threads/StudentThreads'
 import ThreadView from './threads/ThreadView'
+import Loading from './ui/Loading'
 
 function RequireRole({ role }: { role: 'teacher' | 'student' }): ReactNode {
   const { profile, loading } = useAuth()
-  if (loading) return <p>불러오는 중…</p>
+  if (loading) return <Loading />
   if (!profile) return <Navigate to="/login" replace />
   if (profile.role !== role) return <Navigate to={homePath(profile.role)} replace />
   return <Outlet />
@@ -26,7 +27,7 @@ function RequireRole({ role }: { role: 'teacher' | 'student' }): ReactNode {
 
 function Home() {
   const { profile, loading } = useAuth()
-  if (loading) return <p>불러오는 중…</p>
+  if (loading) return <Loading />
   return <Navigate to={profile ? homePath(profile.role) : '/login'} replace />
 }
 

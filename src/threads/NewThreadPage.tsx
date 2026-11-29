@@ -25,19 +25,26 @@ export default function NewThreadPage({ onDone }: { onDone?: () => void }) {
   }
 
   return (
-    <form onSubmit={submit}>
-      <h2>질문하기 / 풀이 제출</h2>
-      <fieldset>
-        <label><input type="radio" name="kind" checked={kind === 'question'} onChange={() => setKind('question')} />질문</label>
-        <label><input type="radio" name="kind" checked={kind === 'submission'} onChange={() => setKind('submission')} />풀이 제출</label>
-      </fieldset>
-      <label>
-        내용
-        <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={5} style={{ width: '100%' }} />
-      </label>
-      <Uploader value={files} onChange={setFiles} />
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={empty || busy}>보내기</button>
-    </form>
+    <>
+      <div className="page-head">
+        <h1>질문하기</h1>
+        <p>궁금한 내용이나 풀이를 선생님께 보내세요.</p>
+      </div>
+      <form className="card" onSubmit={submit}>
+        <div className="segmented" role="group" aria-label="종류">
+          <button type="button" className={kind === 'question' ? 'selected' : ''} aria-pressed={kind === 'question'} onClick={() => setKind('question')}>질문</button>
+          <button type="button" className={kind === 'submission' ? 'selected' : ''} aria-pressed={kind === 'submission'} onClick={() => setKind('submission')}>풀이 제출</button>
+        </div>
+        <label className="field">
+          내용
+          <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="내용을 입력하세요." />
+        </label>
+        <Uploader value={files} onChange={setFiles} />
+        {error && <div className="alert" role="alert" style={{ marginTop: 12 }}>{error}</div>}
+        <div style={{ marginTop: 16 }}>
+          <button type="submit" className="btn full" disabled={empty || busy}>보내기</button>
+        </div>
+      </form>
+    </>
   )
 }
