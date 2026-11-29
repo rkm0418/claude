@@ -6,9 +6,10 @@ export interface Settings {
   wakeHour: number;
   wakeMinute: number;
   windowMin: number; // 얕은 잠 알람 시간대(분): 기상 시각 몇 분 전부터 깨울 수 있는지
+  keepScreenOn: boolean; // false면 화면이 꺼져도 측정(개발 빌드 전용)
 }
 
-export const DEFAULT_SETTINGS: Settings = { wakeHour: 7, wakeMinute: 0, windowMin: 30 };
+export const DEFAULT_SETTINGS: Settings = { wakeHour: 7, wakeMinute: 0, windowMin: 30, keepScreenOn: true };
 
 /** 알람 시간대보다 이만큼 일찍 측정을 시작해 기준 소음과 움직임을 파악한다. */
 export const WARMUP_MIN = 15;

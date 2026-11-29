@@ -14,11 +14,20 @@
           "microphonePermission": "잠자는 동안 소리를 분석해 수면 패턴을 보여 주기 위해 마이크가 필요합니다. 녹음 내용은 저장하거나 전송하지 않습니다.",
           "enableBackgroundRecording": true
         }
+      ],
+      [
+        "expo-notifications",
+        {}
       ]
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.example.sleepsound"
+      "bundleIdentifier": "com.example.sleepsound",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "audio"
+        ]
+      }
     },
     "android": {
       "package": "com.example.sleepsound",
@@ -28,7 +37,17 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "RECORD_AUDIO",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_MICROPHONE",
+        "POST_NOTIFICATIONS",
+        "SCHEDULE_EXACT_ALARM",
+        "USE_EXACT_ALARM",
+        "WAKE_LOCK",
+        "VIBRATE"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
