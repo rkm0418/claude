@@ -33,9 +33,9 @@ export default function PhotoEditor({ src, onDone, onCancel }: Props) {
         <img ref={imgRef} src={url} alt="편집할 사진" style={{ maxWidth: '100%', display: 'block' }} />
       </div>
       <div style={{ display: 'flex', gap: 8, padding: 12, justifyContent: 'center' }}>
-        <button onClick={onCancel}>취소</button>
-        <button onClick={() => cropper.current?.rotate(90)}>회전</button>
-        <button onClick={done}>완료</button>
+        <button type="button" onClick={onCancel}>취소</button>
+        <button type="button" onClick={() => cropper.current?.rotate(90)}>회전</button>
+        <button type="button" onClick={done}>완료</button>
       </div>
     </div>
   )
