@@ -1,21 +1,37 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
 import { DEFAULT_SOUND_SETTINGS, SoundSettings } from './sounds';
 
-const SETTINGS_KEY = 'settings.v2';
+const SETTINGS_KEY = 'settings.v3';
 
 export interface Settings extends SoundSettings {
-  wakeHour: number;
-  wakeMinute: number;
-  smartOn: boolean; // false면 정각에만 울린다
-  windowMin: number; // 얕은 잠 알람 시간대(분): 기상 시각 몇 분 전부터 깨울 수 있는지
-  keepScreenOn: boolean; // false면 화면이 꺼져도 측정(개발 빌드 전용)
+  smartOn: boolean; // 켜면 시간대(예: 7시대) 안에서 얕은 잠을 찾아 깨운다. 끄면 10분 단위 일반 알람
+  smartHour: number; // 0~23
+  manualSlots: number[]; // 일반 알람 시각(자정부터의 분)
+  days: number[]; // 반복 요일(0=일 … 6=토). 비어 있으면 한 번만
+  assistOn: boolean; // 확인 문자를 입력해야 알람이 꺼진다
+  assistPhrase: string;
+  reRingOn: boolean; // 끈 뒤 10분 간격으로 다시 울린다
+  reRingCount: number; // 다시 울리는 횟수
+  armedOn: boolean; // 알람이 켜져 있는 상태(앱을 다시 열어도 이어서 대기)
 }
 
-export const DEFAULT_SETTINGS: Settings = { wakeHour: 7, wakeMinute: 0, smartOn: true, windowMin: 30, keepScreenOn: true, ...DEFAULT_SOUND_SETTINGS };
+export const DEFAULT_SETTINGS: Settings = {
+  smartOn: true,
+  smartHour: 7,
+  manualSlots: [],
+  days: [],
+  assistOn: false,
+  assistPhrase: '일어났다',
+  reRingOn: false,
+  reRingCount: 3,
+  armedOn: false,
+  ...DEFAULT_SOUND_SETTINGS,
+};
 
-/** 알람 시간대보다 이만큼 일찍 측정을 시작해 기준 소음과 움직임을 파악한다. */
+/** 스마트 알람 시간대보다 이만큼 일찍 측정을 시작해 기준 소음과 움직임을 파악한다. */
 export const WARMUP_MIN = 15;
+/** 다시 울리기 간격(분). */
+export const RERING_INTERVAL_MIN = 10;
 
 export async function loadSettings(): Promise<Settings> {
   try {
@@ -27,11 +43,3 @@ export async function loadSettings(): Promise<Settings> {
 }
 
 export const saveSettings = (s: Settings) => AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(s)).catch(() => {});
-
-/** 다음 알람 시각(오늘 또는 내일). */
-export function nextWakeMs(nowMs: number, s: Settings): number {
-  const d = new Date(nowMs);
-  d.setHours(s.wakeHour, s.wakeMinute, 0, 0);
-  if (d.getTime() <= nowMs + 60_000) d.setDate(d.getDate() + 1);
-  return d.getTime();
-}

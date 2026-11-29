@@ -207,5 +207,12 @@ export function useNightTracker({ targetMs, windowMin, minElapsedSec, getAlarmSo
     [],
   );
 
-  return { state, live, error, start, finish };
+  /** 측정 없이 바로 알람을 울린다(다시 울리기용). */
+  const ring = useCallback(() => {
+    wokeAt.current = 'target';
+    startMs.current = startMs.current || Date.now();
+    startAlarm();
+  }, [startAlarm]);
+
+  return { state, live, error, start, finish, ring };
 }
