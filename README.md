@@ -19,3 +19,12 @@ npm run test:db        # DB 보안 규칙(RLS) 테스트
 플래너, 파일을 볼 수 없다는 것을 확인합니다.
 
 배포 방법은 `docs/DEPLOY.md`를 보세요.
+
+## 선생님 계정 만들기 (최초 1회)
+1. Supabase 대시보드 → Authentication → Users → "Add user"에서 이메일 `아이디@students.invalid`(예: `teacher@students.invalid`)와 비밀번호를 입력하고 "Auto Confirm User"를 켭니다.
+2. SQL Editor에서 실행합니다(`<USER_ID>`는 방금 만든 사용자의 ID):
+```sql
+insert into profiles (id, role, display_name, login_id)
+values ('<USER_ID>', 'teacher', '선생님', 'teacher');
+```
+학생 계정은 앱의 "학생 관리" 화면에서 만듭니다. 학생 아이디는 영문 소문자/숫자/밑줄 3~20자입니다.
