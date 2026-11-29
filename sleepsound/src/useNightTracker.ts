@@ -35,11 +35,12 @@ interface Options {
   targetMs: number | null;
   windowMin: number;
   minElapsedSec: number; // 이만큼 측정한 뒤부터 얕은 잠 알람 판단
+  getAlarmSource: () => string | number; // 알람이 울릴 때 쓸 소리를 고른다
   onFinish: (r: TrackerResult) => void;
 }
 
 /** 마이크 레벨과 가속도 센서를 1초마다 모으고, 얕은 잠 알람 시점을 판단한다. */
-export function useNightTracker({ targetMs, windowMin, minElapsedSec, onFinish }: Options) {
+export function useNightTracker({ targetMs, windowMin, minElapsedSec, getAlarmSource, onFinish }: Options) {
   const recorder = useAudioRecorder({ ...RecordingPresets.LOW_QUALITY, isMeteringEnabled: true });
   const [state, setState] = useState<TrackerState>('idle');
   const [live, setLive] = useState<LiveInfo>({ db: -60, motionNow: 0, elapsedSec: 0, usingMotion: false });
@@ -57,8 +58,8 @@ export function useNightTracker({ targetMs, windowMin, minElapsedSec, onFinish }
   const player = useRef<ReturnType<typeof createAudioPlayer> | null>(null);
   const alarmTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const wokeAt = useRef<'smart' | 'target' | 'manual'>('manual');
-  const opts = useRef({ targetMs, windowMin, minElapsedSec, onFinish });
-  opts.current = { targetMs, windowMin, minElapsedSec, onFinish };
+  const opts = useRef({ targetMs, windowMin, minElapsedSec, getAlarmSource, onFinish });
+  opts.current = { targetMs, windowMin, minElapsedSec, getAlarmSource, onFinish };
 
   const stopSensors = useCallback(async () => {
     if (timer.current) clearInterval(timer.current);
@@ -84,7 +85,7 @@ export function useNightTracker({ targetMs, windowMin, minElapsedSec, onFinish }
     setState('alarm');
     try {
       await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
-      const p = createAudioPlayer(require('../assets/alarm.wav'));
+      const p = createAudioPlayer(opts.current.getAlarmSource());
       p.loop = true;
       p.volume = 0.3;
       p.play();
