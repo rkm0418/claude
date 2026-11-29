@@ -69,7 +69,7 @@ export default function TeacherPlanner() {
       <button onClick={() => setWeekStart(addDays(weekStart, -7))}>이전 주</button>{' '}
       <button onClick={() => setWeekStart(addDays(weekStart, 7))}>다음 주</button>
       {error && <p role="alert">{error}</p>}
-      <WeekView weekStart={weekStart} items={items} />
+      <WeekView weekStart={weekStart} items={items} materials={materials} />
       <form onSubmit={submit}>
         <h3>숙제 추가</h3>
         <label>날짜 <input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>

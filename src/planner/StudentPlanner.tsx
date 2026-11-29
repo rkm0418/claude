@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { addDays, weekDays } from '../lib/week'
-import type { PlannerItem } from '../lib/types'
+import type { Material, PlannerItem } from '../lib/types'
+import { downloadUrl, listMaterials } from '../materials/materialsApi'
 import { listItems, setDone } from './plannerApi'
 import WeekView from './WeekView'
 
@@ -9,6 +10,7 @@ export default function StudentPlanner() {
   const { profile } = useAuth()
   const [weekStart, setWeekStart] = useState(() => weekDays(new Date())[0])
   const [items, setItems] = useState<PlannerItem[]>([])
+  const [materials, setMaterials] = useState<Material[]>([])
   const [error, setError] = useState<string | null>(null)
   const studentId = profile?.id
 
@@ -24,6 +26,18 @@ export default function StudentPlanner() {
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    listMaterials().then(setMaterials).catch(() => {})
+  }, [])
+
+  async function openMaterial(m: Material) {
+    try {
+      window.open(await downloadUrl(m), '_blank')
+    } catch {
+      setError('자료를 내려받지 못했어요')
+    }
+  }
 
   async function toggle(item: PlannerItem) {
     setItems((prev) => prev.map((it) => (it.id === item.id ? { ...it, done: !it.done } : it)))
@@ -41,7 +55,7 @@ export default function StudentPlanner() {
       <button onClick={() => setWeekStart(addDays(weekStart, -7))}>이전 주</button>{' '}
       <button onClick={() => setWeekStart(addDays(weekStart, 7))}>다음 주</button>
       {error && <p role="alert">{error}</p>}
-      <WeekView weekStart={weekStart} items={items} onToggle={toggle} />
+      <WeekView weekStart={weekStart} items={items} onToggle={toggle} materials={materials} onOpenMaterial={openMaterial} />
     </div>
   )
 }

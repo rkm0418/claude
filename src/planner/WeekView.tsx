@@ -1,13 +1,15 @@
 import { DAY_LABELS, weekDays, ymd } from '../lib/week'
-import type { PlannerItem } from '../lib/types'
+import type { Material, PlannerItem } from '../lib/types'
 
 interface Props {
   weekStart: Date
   items: PlannerItem[]
   onToggle?: (item: PlannerItem) => void
+  materials?: Material[]
+  onOpenMaterial?: (m: Material) => void
 }
 
-export default function WeekView({ weekStart, items, onToggle }: Props) {
+export default function WeekView({ weekStart, items, onToggle, materials = [], onOpenMaterial }: Props) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8 }}>
       {weekDays(weekStart).map((day, i) => {
@@ -30,6 +32,15 @@ export default function WeekView({ weekStart, items, onToggle }: Props) {
                   </>
                 )}
                 {it.description && <small style={{ display: 'block' }}>{it.description}</small>}
+                {(() => {
+                  const m = materials.find((x) => x.id === it.material_id)
+                  if (!m) return null
+                  return onOpenMaterial ? (
+                    <button type="button" aria-label={`자료 받기: ${m.title}`} onClick={() => onOpenMaterial(m)}>📎 {m.title}</button>
+                  ) : (
+                    <small style={{ display: 'block' }}>📎 {m.title}</small>
+                  )
+                })()}
               </div>
             ))}
           </section>
