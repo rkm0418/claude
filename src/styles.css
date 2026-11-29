@@ -1,0 +1,17 @@
+:root { font-family: system-ui, 'Noto Sans KR', sans-serif; font-size: 16px; }
+body { margin: 0; }
+button, input, select, textarea { font: inherit; padding: 8px 10px; margin: 2px 0; }
+label { display: block; margin: 8px 0; }
+.shell { min-height: 100vh; display: flex; flex-direction: column; }
+.shell-top { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; border-bottom: 1px solid #ddd; }
+.shell-main { flex: 1; padding: 16px; padding-bottom: 80px; max-width: 960px; width: 100%; box-sizing: border-box; margin: 0 auto; }
+.shell-tabs { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #fff; border-top: 1px solid #ddd; }
+.shell-tabs a { flex: 1; text-align: center; padding: 14px 4px; text-decoration: none; color: #444; font-size: 14px; }
+.shell-tabs a.active { color: #2b6cb0; font-weight: 700; border-top: 3px solid #2b6cb0; }
+@media (min-width: 768px) {
+  .shell-tabs { position: static; order: -1; border-top: 0; border-bottom: 1px solid #ddd; justify-content: center; }
+  .shell-tabs a { flex: 0 0 auto; padding: 12px 24px; font-size: 16px; }
+  .shell-top { order: -2; }
+  .shell-main { padding-bottom: 16px; }
+}
+img { max-width: 100%; height: auto; }

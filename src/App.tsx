@@ -1,3 +1,10 @@
+import { AuthProvider } from './auth/AuthProvider'
+import AppRoutes from './routes'
+
 export default function App() {
-  return <h1>국어 숙제 관리</h1>
+  return (
+    <AuthProvider>
+      <AppRoutes />
+    </AuthProvider>
+  )
 }
