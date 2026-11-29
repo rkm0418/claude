@@ -11,6 +11,7 @@ export interface NightRecord {
   endMs: number;
   summary: SleepSummary;
   wokeAt: 'smart' | 'target' | 'manual';
+  partial?: boolean; // 배터리 절약 모드로 일부만 측정한 기록(점수 없음)
 }
 
 export interface Settings {
@@ -18,9 +19,11 @@ export interface Settings {
   wakeMinute: number;
   windowMin: number; // 얕은 잠 알람 시간대(분)
   alarmOn: boolean;
+  alarmOnlyMode: boolean; // true: 알람 직전 일정 시간만 측정(배터리 절약, 점수 없음)
+  leadMin: number; // 알람 몇 분 전부터 측정할지(배터리 절약 모드)
 }
 
-export const DEFAULT_SETTINGS: Settings = { wakeHour: 7, wakeMinute: 0, windowMin: 30, alarmOn: true };
+export const DEFAULT_SETTINGS: Settings = { wakeHour: 7, wakeMinute: 0, windowMin: 30, alarmOn: true, alarmOnlyMode: false, leadMin: 60 };
 
 export interface SavedSession {
   startMs: number;

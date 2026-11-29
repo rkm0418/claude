@@ -43,6 +43,8 @@ export default function App() {
   const [current, setCurrent] = useState<NightRecord | null>(null);
   const [pending, setPending] = useState<SavedSession | null>(null);
   const [targetMs, setTargetMs] = useState<number | null>(null);
+  const [startAt, setStartAt] = useState<number | null>(null); // 배터리 절약 모드: 이 시각에 측정 시작
+  const [partialRun, setPartialRun] = useState(false);
 
   useEffect(() => {
     loadSettings().then(setSettings);
@@ -66,18 +68,20 @@ export default function App() {
         endMs: r.endMs,
         summary,
         wokeAt: r.wokeAt,
+        partial: partialRun,
       };
       await addRecord(rec);
       setHistory(await loadHistory());
       setCurrent(rec);
       setScreen('result');
     },
-    [],
+    [partialRun],
   );
 
   const tracker = useNightTracker({
     targetMs,
     windowMin: settings.windowMin,
+    minElapsedSec: partialRun ? 5 * 60 : 30 * 60,
     onFinish: finishNight,
   });
 
@@ -88,9 +92,40 @@ export default function App() {
   };
 
   const begin = async () => {
-    setTargetMs(settings.alarmOn ? nextWakeMs(Date.now(), settings) : null);
-    await tracker.start();
+    const target = settings.alarmOn ? nextWakeMs(Date.now(), settings) : null;
+    setTargetMs(target);
+    // 배터리 절약 모드: 알람 직전 leadMin분 전까지는 마이크·센서를 켜지 않고 기다린다.
+    const saver = settings.alarmOn && settings.alarmOnlyMode && target !== null;
+    setPartialRun(saver);
+    const at = saver ? target! - settings.leadMin * 60_000 : null;
+    if (at !== null && at > Date.now() + 5_000) setStartAt(at);
+    else await tracker.start();
   };
+
+  // 대기 중이면 시작 시각이 될 때 측정을 시작한다.
+  useEffect(() => {
+    if (startAt === null) return;
+    const id = setInterval(() => {
+      if (Date.now() >= startAt) {
+        setStartAt(null);
+        tracker.start();
+      }
+    }, 5_000);
+    return () => clearInterval(id);
+  }, [startAt, tracker.start]);
+
+  if (startAt !== null) {
+    return (
+      <Waiting
+        startAt={startAt}
+        targetMs={targetMs}
+        cancel={() => {
+          setStartAt(null);
+          setPartialRun(false);
+        }}
+      />
+    );
+  }
 
   if (tracker.state !== 'idle') {
     return (
@@ -232,7 +267,26 @@ function Home(props: {
             <View style={s.row}>
               <Stepper label="알람 시간대(분 전부터)" value={st.windowMin} min={10} max={60} step={5} onChange={(v) => update({ windowMin: v })} />
             </View>
-            <Text style={s.sub}>
+            <View style={[s.rowBetween, { marginTop: 16 }]}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={s.cardTitle}>배터리 절약 모드</Text>
+                <Text style={s.sub}>
+                  알람 {st.leadMin}분 전부터만 측정해요. 마이크·센서를 밤새 켜지 않지만 수면 점수는 나오지 않아요.
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => update({ alarmOnlyMode: !st.alarmOnlyMode })}
+                style={[s.toggle, st.alarmOnlyMode && { backgroundColor: C.accent }]}
+              >
+                <View style={[s.knob, st.alarmOnlyMode && { alignSelf: 'flex-end' }]} />
+              </Pressable>
+            </View>
+            {st.alarmOnlyMode && (
+              <View style={s.row}>
+                <Stepper label="측정 시작(알람 몇 분 전)" value={st.leadMin} min={40} max={120} step={10} onChange={(v) => update({ leadMin: v })} />
+              </View>
+            )}
+            <Text style={[s.sub, { marginTop: 12 }]}>
               {pad(st.wakeHour)}:{pad(st.wakeMinute)} 기준 {st.windowMin}분 전부터 얕은 잠이 감지되면 먼저 깨워요. 감지되지 않으면 정각에 울려요.
             </Text>
           </>
@@ -252,6 +306,29 @@ function Home(props: {
         <Text style={s.btnTxt}>수면 측정 시작</Text>
       </Pressable>
     </View>
+  );
+}
+
+function Waiting({ startAt, targetMs, cancel }: { startAt: number; targetMs: number | null; cancel: () => void }) {
+  useKeepAwake();
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <SafeAreaView style={[s.root, { backgroundColor: '#05070f', justifyContent: 'center', padding: 24 }]}>
+      <StatusBar style="light" />
+      <Text style={[s.bigClock, { opacity: 0.55 }]}>{clock(now)}</Text>
+      <Text style={[s.sub, { textAlign: 'center' }]}>배터리 절약 대기 중 · 마이크와 센서는 꺼져 있어요</Text>
+      <Text style={[s.sub, { textAlign: 'center', marginTop: 6 }]}>
+        {clock(startAt)}에 측정을 시작하고{targetMs ? ` ${clock(targetMs)} 전 얕은 잠에 깨워요` : ''}
+      </Text>
+      <Text style={[s.sub, { textAlign: 'center', marginTop: 6 }]}>앱을 닫지 말고 충전기를 꽂아 두세요.</Text>
+      <Pressable style={[s.btn, { backgroundColor: C.card2, marginTop: 48 }]} onLongPress={cancel} delayLongPress={1500}>
+        <Text style={s.btnTxt}>길게 눌러 취소</Text>
+      </Pressable>
+    </SafeAreaView>
   );
 }
 
@@ -334,8 +411,17 @@ function Result({ rec }: { rec: NightRecord }) {
         {new Date(rec.startMs).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })} · {clock(rec.startMs)} → {clock(rec.endMs)} · {wokeText}
       </Text>
       <View style={s.scoreWrap}>
-        <Text style={[s.score, { color: scoreColor }]}>{sum.score}</Text>
-        <Text style={s.sub}>수면 점수</Text>
+        {rec.partial ? (
+          <>
+            <Text style={[s.h1, { marginTop: 0 }]}>마지막 {formatDuration(sum.totalSec)} 분석</Text>
+            <Text style={s.sub}>배터리 절약 모드라 수면 점수는 제공되지 않아요.</Text>
+          </>
+        ) : (
+          <>
+            <Text style={[s.score, { color: scoreColor }]}>{sum.score}</Text>
+            <Text style={s.sub}>수면 점수</Text>
+          </>
+        )}
       </View>
       <View style={s.card}>
         <Hypnogram epochs={sum.epochs} startMs={rec.startMs} />
@@ -369,14 +455,16 @@ function History({ list, open }: { list: NightRecord[]; open: (r: NightRecord) =
   if (list.length === 0) {
     return <Text style={s.sub}>아직 기록이 없어요. 오늘 밤 처음 측정해 보세요.</Text>;
   }
-  const avg = Math.round(list.slice(0, 7).reduce((a, r) => a + r.summary.score, 0) / Math.min(7, list.length));
+  const full = list.filter((r) => !r.partial);
+  const recent = full.slice(0, 7);
+  const avg = recent.length ? Math.round(recent.reduce((a, r) => a + r.summary.score, 0) / recent.length) : 0;
   return (
     <View>
       <View style={s.card}>
-        <Text style={s.sub}>최근 {Math.min(7, list.length)}일 평균 점수</Text>
+        <Text style={s.sub}>{recent.length ? `최근 ${recent.length}번 평균 점수` : '전체 밤 측정 기록이 없어 평균 점수가 없어요'}</Text>
         <Text style={[s.score, { fontSize: 44 }]}>{avg}</Text>
         <View style={s.spark}>
-          {[...list.slice(0, 14)].reverse().map((r) => (
+          {[...full.slice(0, 14)].reverse().map((r) => (
             <View key={r.id} style={[s.sparkBar, { height: 6 + r.summary.score * 0.5, backgroundColor: r.summary.score >= 80 ? C.good : r.summary.score >= 60 ? C.warn : C.bad }]} />
           ))}
         </View>
@@ -389,7 +477,7 @@ function History({ list, open }: { list: NightRecord[]; open: (r: NightRecord) =
             </Text>
             <Text style={s.sub}>{formatDuration(r.summary.asleepSec)} · 효율 {Math.round(r.summary.efficiency * 100)}%</Text>
           </View>
-          <Text style={[s.itemScore, { color: r.summary.score >= 80 ? C.good : r.summary.score >= 60 ? C.warn : C.bad }]}>{r.summary.score}</Text>
+          <Text style={[s.itemScore, { color: r.partial ? C.sub : r.summary.score >= 80 ? C.good : r.summary.score >= 60 ? C.warn : C.bad }]}>{r.partial ? '—' : r.summary.score}</Text>
         </Pressable>
       ))}
     </View>
