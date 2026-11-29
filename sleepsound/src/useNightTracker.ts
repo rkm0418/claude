@@ -13,7 +13,6 @@ import {
   cleanSamples,
   shouldSmartWake,
 } from './analysis';
-import { saveSession } from './storage';
 
 export type TrackerState = 'idle' | 'tracking' | 'alarm';
 
@@ -39,8 +38,6 @@ interface Options {
   onFinish: (r: TrackerResult) => void;
 }
 
-const SAVE_EVERY_SEC = 300;
-
 /** 마이크 레벨과 가속도 센서를 1초마다 모으고, 얕은 잠 알람 시점을 판단한다. */
 export function useNightTracker({ targetMs, windowMin, minElapsedSec, onFinish }: Options) {
   const recorder = useAudioRecorder({ ...RecordingPresets.LOW_QUALITY, isMeteringEnabled: true });
@@ -54,6 +51,7 @@ export function useNightTracker({ targetMs, windowMin, minElapsedSec, onFinish }
   const lastMag = useRef<number | null>(null);
   const sensorSeen = useRef(false);
   const startMs = useRef(0);
+  const elapsedTotal = useRef(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const sub = useRef<{ remove: () => void } | null>(null);
   const player = useRef<ReturnType<typeof createAudioPlayer> | null>(null);
@@ -109,12 +107,14 @@ export function useNightTracker({ targetMs, windowMin, minElapsedSec, onFinish }
     const m = motionAcc.current;
     motionAcc.current = 0;
     motion.current.push(m);
-    const elapsed = db.current.length;
-    setLive({ db: level, motionNow: m, elapsedSec: elapsed, usingMotion: sensorSeen.current });
-
-    if (elapsed % SAVE_EVERY_SEC === 0) {
-      saveSession({ startMs: startMs.current, db: db.current, motion: motion.current }).catch(() => {});
+    // 알람 판단에는 최근 데이터만 필요하므로 10분치만 남긴다.
+    if (db.current.length > 600) {
+      db.current.splice(0, db.current.length - 600);
+      motion.current.splice(0, motion.current.length - 600);
     }
+    elapsedTotal.current += 1;
+    const elapsed = elapsedTotal.current;
+    setLive({ db: level, motionNow: m, elapsedSec: elapsed, usingMotion: sensorSeen.current });
 
     const { targetMs: target, windowMin: win, minElapsedSec: minSec } = opts.current;
     if (target && elapsed >= minSec) {
@@ -149,6 +149,7 @@ export function useNightTracker({ targetMs, windowMin, minElapsedSec, onFinish }
 
       db.current = [];
       motion.current = [];
+      elapsedTotal.current = 0;
       motionAcc.current = 0;
       lastMag.current = null;
       sensorSeen.current = false;

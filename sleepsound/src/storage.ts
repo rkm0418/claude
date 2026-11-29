@@ -1,64 +1,28 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { SleepSummary } from './analysis';
 
-const HISTORY_KEY = 'history.v1';
-const SESSION_KEY = 'session.v1';
-const SETTINGS_KEY = 'settings.v1';
-
-export interface NightRecord {
-  id: string;
-  startMs: number;
-  endMs: number;
-  summary: SleepSummary;
-  wokeAt: 'smart' | 'target' | 'manual';
-  partial?: boolean; // 배터리 절약 모드로 일부만 측정한 기록(점수 없음)
-}
+const SETTINGS_KEY = 'settings.v2';
 
 export interface Settings {
   wakeHour: number;
   wakeMinute: number;
-  windowMin: number; // 얕은 잠 알람 시간대(분)
-  alarmOn: boolean;
-  alarmOnlyMode: boolean; // true: 알람 직전 일정 시간만 측정(배터리 절약, 점수 없음)
-  leadMin: number; // 알람 몇 분 전부터 측정할지(배터리 절약 모드)
+  windowMin: number; // 얕은 잠 알람 시간대(분): 기상 시각 몇 분 전부터 깨울 수 있는지
 }
 
-export const DEFAULT_SETTINGS: Settings = { wakeHour: 7, wakeMinute: 0, windowMin: 30, alarmOn: true, alarmOnlyMode: false, leadMin: 60 };
+export const DEFAULT_SETTINGS: Settings = { wakeHour: 7, wakeMinute: 0, windowMin: 30 };
 
-export interface SavedSession {
-  startMs: number;
-  db: number[];
-  motion: number[];
-}
+/** 알람 시간대보다 이만큼 일찍 측정을 시작해 기준 소음과 움직임을 파악한다. */
+export const WARMUP_MIN = 15;
 
-async function readJson<T>(key: string, fallback: T): Promise<T> {
+export async function loadSettings(): Promise<Settings> {
   try {
-    const raw = await AsyncStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
+    const raw = await AsyncStorage.getItem(SETTINGS_KEY);
+    return { ...DEFAULT_SETTINGS, ...(raw ? JSON.parse(raw) : {}) };
   } catch {
-    return fallback;
+    return DEFAULT_SETTINGS;
   }
 }
 
-export const loadHistory = () => readJson<NightRecord[]>(HISTORY_KEY, []);
-
-export async function addRecord(r: NightRecord): Promise<void> {
-  const list = await loadHistory();
-  // 기록은 최근 90일치만 남긴다. 이벤트 목록이 커서 오래된 것은 줄인다.
-  const next = [r, ...list.filter((x) => x.id !== r.id)].slice(0, 90);
-  await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
-}
-
-export const loadSettings = async (): Promise<Settings> => ({
-  ...DEFAULT_SETTINGS,
-  ...(await readJson<Partial<Settings>>(SETTINGS_KEY, {})),
-});
-export const saveSettings = (s: Settings) => AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
-
-/** 밤새 앱이 꺼져도 기록이 남도록 주기적으로 저장한다. */
-export const saveSession = (s: SavedSession) => AsyncStorage.setItem(SESSION_KEY, JSON.stringify(s));
-export const loadSession = () => readJson<SavedSession | null>(SESSION_KEY, null);
-export const clearSession = () => AsyncStorage.removeItem(SESSION_KEY);
+export const saveSettings = (s: Settings) => AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(s)).catch(() => {});
 
 /** 다음 알람 시각(오늘 또는 내일). */
 export function nextWakeMs(nowMs: number, s: Settings): number {
