@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -50,7 +51,9 @@ import {
 import { DEFAULT_SOUND_ID, pickAlarmSource } from './src/sounds';
 import { SoundPicker } from './src/SoundPicker';
 import { Wheel, ITEM } from './src/Wheel';
+import * as Haptics from 'expo-haptics';
 import { C } from './src/theme';
+import { Breathe, FadeIn, Halo, PressScale, useLoop, useShake } from './src/motion';
 
 const MOON = require('./assets/moon.png');
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -242,9 +245,11 @@ export default function App() {
           <Text style={s.headerTitle}>알람 소리</Text>
           <View style={{ width: 28 }} />
         </View>
-        <ScrollView contentContainerStyle={s.pad}>
-          <SoundPicker settings={settings} update={update} />
-        </ScrollView>
+        <FadeIn style={{ flex: 1 }}>
+          <ScrollView contentContainerStyle={s.pad}>
+            <SoundPicker settings={settings} update={update} />
+          </ScrollView>
+        </FadeIn>
       </SafeAreaView>
     );
   }
@@ -254,9 +259,23 @@ export default function App() {
 /* ───────── 공통 부품 ───────── */
 
 function Toggle({ on, onPress }: { on: boolean; onPress: () => void }) {
+  const v = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.spring(v, { toValue: on ? 1 : 0, speed: 20, bounciness: 7, useNativeDriver: false }).start();
+  }, [on]);
   return (
-    <Pressable onPress={onPress} style={[s.toggle, on && s.toggleOn]} accessibilityRole="switch" accessibilityState={{ checked: on }}>
-      <View style={[s.knob, on ? s.knobOn : s.knobOff]} />
+    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="switch" accessibilityState={{ checked: on }}>
+      <Animated.View style={[s.toggle, { backgroundColor: v.interpolate({ inputRange: [0, 1], outputRange: ['#3a3a3c', '#ffffff'], extrapolate: 'clamp' }) }]}>
+        <Animated.View
+          style={[
+            s.knob,
+            {
+              backgroundColor: v.interpolate({ inputRange: [0, 1], outputRange: ['#8e8e93', '#000000'], extrapolate: 'clamp' }),
+              transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, 22] }) }],
+            },
+          ]}
+        />
+      </Animated.View>
     </Pressable>
   );
 }
@@ -269,7 +288,7 @@ function Row({ label, right, onPress }: { label: string; right: React.ReactNode;
     </>
   );
   return onPress ? (
-    <Pressable style={s.rowItem} onPress={onPress}>{body}</Pressable>
+    <PressScale style={s.rowItem} depth={0.98} onPress={onPress}>{body}</PressScale>
   ) : (
     <View style={s.rowItem}>{body}</View>
   );
@@ -279,11 +298,6 @@ function soundSummary(st: Settings): string {
   if (st.soundMode === 'random') return `랜덤 ${st.randomIds.length}개`;
   if (st.fixedId === DEFAULT_SOUND_ID) return '기본 알람음';
   return st.sounds.find((x) => x.id === st.fixedId)?.name ?? '기본 알람음';
-}
-
-function smartHint(h: number): string {
-  const { pm, h12 } = to12(h);
-  return `${pm ? '오후' : '오전'} ${h12}시대(${pad(h)}:00~${pad((h + 1) % 24)}:00)에 얕은 잠을 분석해 깨워요. 못 찾으면 ${pad((h + 1) % 24)}:00 정각에 울려요.`;
 }
 
 /* ───────── 홈: 달 → 누르면 달이 투명해지며 설정 ───────── */
@@ -296,10 +310,16 @@ function MoonHome({ settings, update, onSave, onSound }: {
   const [open, setOpen] = useState(false);
   const p = useRef(new Animated.Value(0)).current; // 0: 달만 보임, 1: 설정 화면
   const ty = useRef(new Animated.Value(0)).current;
+  const breath = useLoop(3200);
   const [areaH, setAreaH] = useState(0);
   const [slotY, setSlotY] = useState(0);
   const dy = areaH > 0 ? areaH / 2 - (slotY + D / 2) : 0; // 달을 화면 가운데로 옮기는 거리
   const placed = useRef(false);
+  const intro = useRef(new Animated.Value(0)).current; // 처음 켰을 때 달이 떠오르는 모션
+
+  useEffect(() => {
+    Animated.timing(intro, { toValue: 1, duration: 1200, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, []);
 
   useEffect(() => {
     if (areaH === 0) return;
@@ -309,13 +329,20 @@ function MoonHome({ settings, update, onSave, onSound }: {
       return;
     }
     Animated.parallel([
-      Animated.timing(p, { toValue: open ? 1 : 0, duration: 450, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(ty, { toValue: open ? 0 : dy, duration: 450, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.spring(p, { toValue: open ? 1 : 0, speed: 9, bounciness: 3, useNativeDriver: true }),
+      Animated.spring(ty, { toValue: open ? 0 : dy, speed: 9, bounciness: 3, useNativeDriver: true }),
     ]).start();
   }, [open, dy, areaH]);
 
-  const moonOpacity = p.interpolate({ inputRange: [0, 1], outputRange: [1, 0.28] });
+  const moonOpacity = p.interpolate({ inputRange: [0, 1], outputRange: [1, 0.28], extrapolate: 'clamp' });
   const scale = p.interpolate({ inputRange: [0, 1], outputRange: [1.18, 1] });
+  const breathScale = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
+  const closedOnly = p.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: 'clamp' });
+  const introY = intro.interpolate({ inputRange: [0, 1], outputRange: [40, 0] });
+  const cardIn = (i: number) => ({
+    opacity: p.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }),
+    transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [26 + i * 18, 0] }) }],
+  });
 
   const { pm, h12 } = to12(settings.smartHour);
   const slots = allSlots();
@@ -337,9 +364,12 @@ function MoonHome({ settings, update, onSave, onSound }: {
         )}
 
         <View style={{ height: D, marginTop: 12 }} onLayout={(e) => setSlotY(e.nativeEvent.layout.y)}>
-          <Animated.View style={{ width: D, height: D, alignSelf: 'center', transform: [{ translateY: ty }, { scale }] }}>
+          <Animated.View style={{ width: D, height: D, alignSelf: 'center', opacity: intro, transform: [{ translateY: ty }, { translateY: introY }, { scale }] }}>
+            <Animated.View pointerEvents="none" style={{ position: 'absolute', opacity: closedOnly }}>
+              <Halo size={D} rings={2} period={4200} strength={0.22} />
+            </Animated.View>
             <Pressable onPress={() => !open && setOpen(true)} style={[s.circle, { width: D, height: D, borderRadius: D / 2 }]} accessibilityLabel="달, 눌러서 알람 설정">
-              <Animated.Image source={MOON} style={[StyleSheet.absoluteFill, { opacity: moonOpacity }]} resizeMode="cover" />
+              <Animated.Image source={MOON} style={[StyleSheet.absoluteFill, { opacity: moonOpacity, transform: [{ scale: breathScale }] }]} resizeMode="cover" />
               <Animated.View pointerEvents="none" style={[s.ring, { borderRadius: D / 2, opacity: p }]} />
               <Animated.View style={[s.wheels, { opacity: p }]} pointerEvents={open ? 'auto' : 'none'}>
                 {settings.smartOn ? (
@@ -352,7 +382,6 @@ function MoonHome({ settings, update, onSave, onSound }: {
                   <View style={{ alignItems: 'center' }}>
                     <Text style={s.countBig}>{settings.manualSlots.length}</Text>
                     <Text style={s.countSub}>개 선택</Text>
-                    <Text style={[s.countSub, { marginTop: 6 }]}>아래에서 시간을 골라요</Text>
                   </View>
                 )}
               </Animated.View>
@@ -360,79 +389,69 @@ function MoonHome({ settings, update, onSave, onSound }: {
           </Animated.View>
         </View>
 
-        <Animated.View style={{ flex: 1, opacity: p, marginTop: 10 }} pointerEvents={open ? 'auto' : 'none'}>
+        <View style={{ flex: 1, marginTop: 10 }} pointerEvents={open ? 'auto' : 'none'}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator={false}>
-            <View style={s.card}>
+            <Animated.View style={[s.card, cardIn(0)]}>
               <Row label="스마트 알람" right={<Toggle on={settings.smartOn} onPress={() => update({ smartOn: !settings.smartOn })} />} />
-              {settings.smartOn ? (
-                <Text style={s.hint}>{smartHint(settings.smartHour)}</Text>
-              ) : (
-                <View>
-                  <Text style={s.hint}>
-                    {slotLabel(SLOT_MIN)}~{slotLabel(SLOT_MAX)} · 10분 단위 · 원하는 시간을 여러 개 켤 수 있어요.
-                  </Text>
+              {!settings.smartOn && (
+                <FadeIn>
                   <View style={s.grid}>
                     {slots.map((m) => {
                       const on = settings.manualSlots.includes(m);
                       return (
-                        <Pressable key={m} onPress={() => toggleSlot(m)} style={[s.chip, on && s.chipOn]}>
+                        <PressScale key={m} onPress={() => toggleSlot(m)} depth={0.9} style={[s.chip, on && s.chipOn]}>
                           <Text style={[s.chipTxt, on && s.chipTxtOn]}>{slotLabel(m)}</Text>
-                        </Pressable>
+                        </PressScale>
                       );
                     })}
                   </View>
-                </View>
+                </FadeIn>
               )}
-            </View>
+            </Animated.View>
 
-            <View style={s.card}>
+            <Animated.View style={[s.card, cardIn(1)]}>
               <Text style={s.sec}>{daysSummary(settings.days)}</Text>
               <View style={s.days}>
                 {DAY_LABELS.map((lb, i) => {
                   const on = settings.days.includes(DAY_VALUES[i]);
                   return (
-                    <Pressable key={lb} onPress={() => toggleDay(DAY_VALUES[i])} style={[s.day, on && s.dayOn]}>
+                    <PressScale key={lb} onPress={() => toggleDay(DAY_VALUES[i])} depth={0.82} style={[s.day, on && s.dayOn]}>
                       <Text style={[s.dayTxt, on && s.dayTxtOn]}>{lb}</Text>
-                    </Pressable>
+                    </PressScale>
                   );
                 })}
               </View>
-            </View>
+            </Animated.View>
 
-            <View style={s.card}>
+            <Animated.View style={[s.card, cardIn(2)]}>
               <Row label="알람 소리" onPress={onSound} right={<Text style={s.rowVal}>{soundSummary(settings)}  ›</Text>} />
               <View style={s.sep} />
               <Row label="수면 방지" right={<Toggle on={settings.guardOn} onPress={() => update({ guardOn: !settings.guardOn })} />} />
-              {settings.guardOn && (
-                <Text style={s.hint}>
-                  알람이 울릴 때마다 영문·숫자·특수문자가 섞인 무작위 10자리가 나와요. 똑같이 입력해야 알람이 꺼져요.
-                </Text>
-              )}
               <View style={s.sep} />
               <Row label={`${RERING_INTERVAL_MIN}분 간격으로 다시 울리기`} right={<Toggle on={settings.reRingOn} onPress={() => update({ reRingOn: !settings.reRingOn })} />} />
               {settings.reRingOn && (
-                <View style={[s.rowItem, { paddingTop: 0 }]}>
-                  <Text style={[s.hint, { paddingBottom: 0 }]}>끈 뒤에 다시 울리는 횟수</Text>
-                  <View style={s.mini}>
-                    <Pressable hitSlop={8} onPress={() => update({ reRingCount: Math.max(1, settings.reRingCount - 1) })}><Text style={s.miniBtn}>−</Text></Pressable>
-                    <Text style={s.miniVal}>{settings.reRingCount}회</Text>
-                    <Pressable hitSlop={8} onPress={() => update({ reRingCount: Math.min(5, settings.reRingCount + 1) })}><Text style={s.miniBtn}>＋</Text></Pressable>
+                <FadeIn>
+                  <View style={[s.rowItem, { paddingTop: 0, justifyContent: 'flex-end' }]}>
+                    <View style={s.mini}>
+                      <PressScale depth={0.8} hitSlop={8} onPress={() => update({ reRingCount: Math.max(1, settings.reRingCount - 1) })}><Text style={s.miniBtn}>−</Text></PressScale>
+                      <Text style={s.miniVal}>{settings.reRingCount}회</Text>
+                      <PressScale depth={0.8} hitSlop={8} onPress={() => update({ reRingCount: Math.min(5, settings.reRingCount + 1) })}><Text style={s.miniBtn}>＋</Text></PressScale>
+                    </View>
                   </View>
-                </View>
+                </FadeIn>
               )}
-            </View>
-            <Text style={s.fine}>화면을 꺼 두고 주무세요. 충전기를 꽂아 두면 좋아요. 정각에는 OS 알림 알람이 한 번 더 울려요.</Text>
+            </Animated.View>
           </ScrollView>
-          <View style={s.bar}>
-            <Pressable style={s.barBtn} onPress={() => setOpen(false)}>
+          <Animated.View style={[s.bar, { opacity: p, transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [70, 0] }) }] }]}>
+            <PressScale style={s.barBtn} depth={0.96} onPress={() => setOpen(false)}>
               <Text style={s.barTxt}>취소</Text>
-            </Pressable>
+            </PressScale>
             <View style={s.barDiv} />
-            <Pressable style={s.barBtn} disabled={!canSave} onPress={onSave}>
+            <PressScale style={s.barBtn} depth={0.96} disabled={!canSave} onPress={onSave}>
               <Text style={[s.barTxt, { fontWeight: '800' }, !canSave && { opacity: 0.35 }]}>저장</Text>
-            </Pressable>
-          </View>
-        </Animated.View>
+            </PressScale>
+          </Animated.View>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -442,28 +461,39 @@ function MoonHome({ settings, update, onSave, onSound }: {
 
 function HoldMoon({ size, onDone, children }: { size: number; onDone: () => void; children?: React.ReactNode }) {
   const progress = useRef(new Animated.Value(0)).current;
+  const press = useRef(new Animated.Value(1)).current;
   const anim = useRef<Animated.CompositeAnimation | null>(null);
   const start = () => {
     progress.setValue(0);
+    Animated.spring(press, { toValue: 0.9, speed: 12, useNativeDriver: true }).start();
     anim.current = Animated.timing(progress, { toValue: 1, duration: 1500, easing: Easing.linear, useNativeDriver: false });
     anim.current.start(({ finished }) => finished && onDone());
   };
   const end = () => {
     anim.current?.stop();
     progress.setValue(0);
+    Animated.spring(press, { toValue: 1, speed: 12, bounciness: 8, useNativeDriver: true }).start();
   };
+  const box = size + 20 + 52;
   return (
-    <View style={{ alignItems: 'center' }}>
-      <Pressable onPressIn={start} onPressOut={end} accessibilityLabel="달을 길게 누르면 취소">
-        <View style={s.glowOuter}>
-          <View style={[s.glowInner, { width: size + 20, height: size + 20, borderRadius: (size + 20) / 2 }]}>
-            <Animated.Image source={MOON} style={{ width: size, height: size }} />
-          </View>
-        </View>
-      </Pressable>
+    <FadeIn style={{ alignItems: 'center' }}>
+      <View style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
+        <Halo size={size + 20} rings={2} period={4200} />
+        <Pressable onPressIn={start} onPressOut={end} accessibilityLabel="달을 길게 누르면 취소">
+          <Animated.View style={{ transform: [{ scale: press }] }}>
+            <Breathe amp={0.04} dur={3200}>
+              <View style={s.glowOuter}>
+                <View style={[s.glowInner, { width: size + 20, height: size + 20, borderRadius: (size + 20) / 2 }]}>
+                  <Image source={MOON} style={{ width: size, height: size }} />
+                </View>
+              </View>
+            </Breathe>
+          </Animated.View>
+        </Pressable>
+      </View>
       {children}
       <Animated.View style={[s.holdBar, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
-    </View>
+    </FadeIn>
   );
 }
 
@@ -477,10 +507,6 @@ function ArmedScreen(props: {
       <HoldMoon size={110} onDone={props.onCancel}>
         <Text style={s.armedTime}>{label}</Text>
       </HoldMoon>
-      <Text style={s.armedHint}>
-        {props.occ.smart ? (props.listening ? (props.usingMotion ? '소리와 움직임 감지 중' : '소리 감지 중') : '대기 중') : '대기 중'} · {daysSummary(props.days)}
-      </Text>
-      <Text style={s.armedHint}>달을 길게 누르면 알람이 취소돼요</Text>
       {!props.backupOk && <Text style={[s.armedHint, { color: C.warn }]}>알림 권한이 없어 OS 백업 알람이 꺼져 있어요.</Text>}
       {props.error && <Text style={[s.armedHint, { color: C.bad }]}>{props.error}</Text>}
     </SafeAreaView>
@@ -493,9 +519,8 @@ function PendingScreen({ at, left, onCancel }: { at: number; left: number; onCan
       <StatusBar style="light" />
       <HoldMoon size={110} onDone={onCancel}>
         <Text style={s.armedTime}>{clock(at)}</Text>
+        <Text style={s.armedHint}>{left}회 남음</Text>
       </HoldMoon>
-      <Text style={s.armedHint}>다시 울려요 · 남은 {left}회</Text>
-      <Text style={s.armedHint}>달을 길게 누르면 다시 울리기를 그만해요</Text>
     </SafeAreaView>
   );
 }
@@ -508,45 +533,64 @@ function AlarmScreen({ guard, again, onStop }: { guard: boolean; again: boolean;
   const [code] = useState(() => (guard ? generateCode() : '')); // 울릴 때마다 새로 만든다
   const ok = !guard || codeMatches(text, code);
   const wrong = guard && text.trim().length >= code.length && !ok;
+  const shake = useShake();
+  const btn = useRef(new Animated.Value(ok ? 1 : 0)).current;
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
+  useEffect(() => {
+    if (wrong) {
+      shake.trigger();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+    }
+  }, [wrong]);
+  useEffect(() => {
+    Animated.spring(btn, { toValue: ok ? 1 : 0, speed: 14, bounciness: 10, useNativeDriver: true }).start();
+    if (ok && guard) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  }, [ok]);
   return (
     <SafeAreaView style={s.root}>
       <StatusBar style="light" />
       <KeyboardAvoidingView style={[s.root, s.center]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={s.glowOuter}>
-          <View style={[s.glowInner, { width: 190, height: 190, borderRadius: 95 }]}>
-            <Animated.Image source={MOON} style={{ width: 170, height: 170 }} />
+        <FadeIn style={{ alignItems: 'center', width: '100%' }}>
+          <View style={{ width: 280, height: 280, alignItems: 'center', justifyContent: 'center' }}>
+            <Halo size={210} rings={3} period={2200} strength={0.4} />
+            <Breathe amp={0.06} dur={900}>
+              <View style={s.glowOuter}>
+                <View style={[s.glowInner, { width: 190, height: 190, borderRadius: 95 }]}>
+                  <Image source={MOON} style={{ width: 170, height: 170 }} />
+                </View>
+              </View>
+            </Breathe>
           </View>
-        </View>
-        <Text style={s.alarmTime}>{clock(now)}</Text>
-        <Text style={s.alarmSub}>{again ? '다시 울리는 알람이에요. 일어나 주세요.' : '일어날 시간이에요. 천천히 일어나 보세요.'}</Text>
-        {guard && (
-          <View style={{ width: '100%', maxWidth: 360, marginTop: 22 }}>
-            <Text style={s.alarmSub}>수면 방지 · 아래 10자리를 똑같이 입력하면 꺼져요</Text>
-            <Text style={s.code} selectable={false}>{code}</Text>
-            <TextInput
-              style={s.input}
-              value={text}
-              onChangeText={setText}
-              placeholder="여기에 입력"
-              placeholderTextColor="#666"
-              autoCorrect={false}
-              autoCapitalize="none"
-              autoComplete="off"
-              spellCheck={false}
-              contextMenuHidden
-              maxLength={code.length + 2}
-              returnKeyType="done"
-            />
-            {wrong && <Text style={[s.alarmSub, { color: C.bad, marginTop: 8 }]}>다르게 입력됐어요. 다시 확인해 주세요.</Text>}
-          </View>
-        )}
-        <Pressable style={[s.save, { marginTop: 26, width: 260 }, !ok && { opacity: 0.3 }]} disabled={!ok} onPress={onStop}>
-          <Text style={s.saveTxt}>알람 끄기</Text>
-        </Pressable>
+          <Text style={s.alarmTime}>{clock(now)}</Text>
+          {again && <Text style={s.alarmSub}>다시 울림</Text>}
+          {guard && (
+            <Animated.View style={[{ width: '100%', maxWidth: 360, marginTop: 18 }, shake.style]}>
+              <Text style={s.code} selectable={false}>{code}</Text>
+              <TextInput
+                style={[s.input, wrong && { borderColor: C.bad }, ok && { borderColor: C.good }]}
+                value={text}
+                onChangeText={setText}
+                placeholder="입력"
+                placeholderTextColor="#666"
+                autoCorrect={false}
+                autoCapitalize="none"
+                autoComplete="off"
+                spellCheck={false}
+                contextMenuHidden
+                maxLength={code.length + 2}
+                returnKeyType="done"
+              />
+            </Animated.View>
+          )}
+          <Animated.View style={{ opacity: btn.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1], extrapolate: 'clamp' }), transform: [{ scale: btn.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }}>
+            <PressScale style={[s.save, { marginTop: 26, width: 260 }]} disabled={!ok} onPress={onStop}>
+              <Text style={s.saveTxt}>알람 끄기</Text>
+            </PressScale>
+          </Animated.View>
+        </FadeIn>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -592,7 +636,7 @@ const s = StyleSheet.create({
   mini: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   miniBtn: { color: C.text, fontSize: 24 },
   miniVal: { color: C.text, fontSize: 16, minWidth: 34, textAlign: 'center' },
-  toggle: { width: 52, height: 30, borderRadius: 15, backgroundColor: '#3a3a3c', padding: 3, justifyContent: 'center' },
+  toggle: { width: 52, height: 30, borderRadius: 15, padding: 3, justifyContent: 'center' },
   toggleOn: { backgroundColor: '#fff' },
   knob: { width: 24, height: 24, borderRadius: 12 },
   knobOn: { backgroundColor: '#000', alignSelf: 'flex-end' },
@@ -603,7 +647,7 @@ const s = StyleSheet.create({
   glowOuter: { padding: 26, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.05)' },
   glowInner: { backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
   armedTime: { color: '#9a9a9f', fontSize: 28, marginTop: 28, fontVariant: ['tabular-nums'] },
-  holdBar: { height: 3, backgroundColor: '#fff', marginTop: 20, alignSelf: 'flex-start', borderRadius: 2, maxWidth: 160 },
+  holdBar: { height: 3, backgroundColor: '#fff', marginTop: 20, alignSelf: 'center', borderRadius: 2, width: 0, maxWidth: 160 },
   armedHint: { color: '#6a6a70', fontSize: 12, marginTop: 10, textAlign: 'center' },
   alarmTime: { color: C.text, fontSize: 64, fontWeight: '200', marginTop: 22, fontVariant: ['tabular-nums'] },
   alarmSub: { color: C.sub, fontSize: 15, marginTop: 6, textAlign: 'center' },

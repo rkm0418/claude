@@ -90,9 +90,6 @@ export function SoundPicker({ settings, update }: { settings: Settings; update: 
           <Text style={[s.modeTxt, isRandom && { color: C.onAccent }]}>고른 것 중 랜덤</Text>
         </Pressable>
       </View>
-      <Text style={s.sub}>
-        {isRandom ? `체크한 ${settings.randomIds.length}개 중에서 알람이 울릴 때마다 무작위로 골라요.` : '선택한 소리 하나로 항상 울려요.'}
-      </Text>
       {all.map((item) => {
         const selected = isRandom ? settings.randomIds.includes(item.id) : settings.fixedId === item.id;
         return (
@@ -118,9 +115,6 @@ export function SoundPicker({ settings, update }: { settings: Settings; update: 
         <Text style={s.addTxt}>＋ 기기에서 소리 추가</Text>
       </Pressable>
       {msg && <Text style={[s.sub, { color: C.bad }]}>{msg}</Text>}
-      <Text style={[s.sub, { fontSize: 12, marginTop: 14 }]}>
-        정각 백업 알림은 앱이 꺼져도 울려야 해서 기기 기본 알림음을 써요.
-      </Text>
     </View>
   );
 }
