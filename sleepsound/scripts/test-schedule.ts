@@ -1,4 +1,4 @@
-import { occurrences, to12, to24, phraseMatches, daysSummary, allSlots } from '../src/schedule.ts';
+import { occurrences, to12, to24, codeMatches, generateCode, CODE_LENGTH, daysSummary, allSlots } from '../src/schedule.ts';
 
 const eq = (a: unknown, b: unknown, msg: string) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg}: ${JSON.stringify(a)} !== ${JSON.stringify(b)}`);
@@ -52,9 +52,26 @@ eq(to12(0), { pm: 0, h12: 12 }, '0시'); eq(to12(7), { pm: 0, h12: 7 }, '7시');
 eq(to12(12), { pm: 1, h12: 12 }, '12시'); eq(to12(19), { pm: 1, h12: 7 }, '19시');
 for (let h = 0; h < 24; h++) { const t = to12(h); eq(to24(t.pm, t.h12), h, `왕복 ${h}`); }
 
-eq(phraseMatches(' 일어났다 ', '일어났다'), true, '공백 무시');
-eq(phraseMatches('일어났', '일어났다'), false, '불일치');
-eq(phraseMatches('', ''), false, '빈 문구는 통과 못 함');
+// 수면 방지 코드: 길이, 종류 혼합, 헷갈리는 글자 제외, 매번 다름
+let seed = 42;
+const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+const seen = new Set<string>();
+for (let i = 0; i < 2000; i++) {
+  const c = generateCode(rnd);
+  eq(c.length, CODE_LENGTH, '코드 길이');
+  eq((c.match(/[A-Za-z]/g) ?? []).length >= 2, true, '영문 2개 이상 ' + c);
+  eq((c.match(/[0-9]/g) ?? []).length >= 2, true, '숫자 2개 이상 ' + c);
+  eq((c.match(/[^A-Za-z0-9]/g) ?? []).length >= 2, true, '특수문자 2개 이상 ' + c);
+  eq(/[0OIl1]/.test(c), false, '헷갈리는 글자 없음 ' + c);
+  seen.add(c);
+}
+eq(seen.size > 1990, true, '코드가 거의 매번 달라야 함');
+const sample = generateCode(Math.random);
+eq(codeMatches(sample, sample), true, '정확히 같으면 통과');
+eq(codeMatches(' ' + sample + ' ', sample), true, '앞뒤 공백 무시');
+eq(codeMatches(sample.toLowerCase() === sample ? sample.toUpperCase() : sample.toLowerCase(), sample), false, '대소문자 구분');
+eq(codeMatches(sample.slice(0, 9), sample), false, '한 글자 모자라면 실패');
+eq(codeMatches('', ''), false, '빈 코드는 통과 못 함');
 eq(daysSummary([]), '한 번만', '요일'); eq(daysSummary([0, 1, 2, 3, 4, 5, 6]), '매일', '매일');
 eq(daysSummary([0, 3, 1]), '월·수·일 반복', '요일 순서');
 console.log('OK schedule');

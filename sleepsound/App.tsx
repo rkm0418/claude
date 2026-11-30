@@ -33,7 +33,8 @@ import {
   allSlots,
   daysSummary,
   occurrences,
-  phraseMatches,
+  codeMatches,
+  generateCode,
   slotLabel,
   to12,
   to24,
@@ -53,7 +54,6 @@ import { C } from './src/theme';
 
 const MOON = require('./assets/moon.png');
 const pad = (n: number) => String(n).padStart(2, '0');
-const DEFAULT_PHRASE = '일어났다';
 
 export default function App() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
@@ -166,7 +166,6 @@ export default function App() {
   };
 
   const save = () => {
-    if (!settings.assistPhrase.trim()) update({ assistPhrase: DEFAULT_PHRASE });
     update({ armedOn: true });
     armFrom(0);
   };
@@ -210,8 +209,7 @@ export default function App() {
   if (tracker.state === 'alarm') {
     return (
       <AlarmScreen
-        assist={settings.assistOn}
-        phrase={settings.assistPhrase || DEFAULT_PHRASE}
+        guard={settings.guardOn}
         again={ringIsAgain}
         onStop={() => tracker.finish()}
       />
@@ -347,7 +345,7 @@ function MoonHome({ settings, update, onSave, onSound }: {
                 {settings.smartOn ? (
                   <>
                     <Wheel values={[0, 1]} value={pm} width={70} format={(v) => (v ? '오후' : '오전')} onChange={(v) => update({ smartHour: to24(v as 0 | 1, h12) })} />
-                    <Wheel values={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]} value={h12} width={64} format={(v) => String(v)} onChange={(v) => update({ smartHour: to24(pm as 0 | 1, v) })} />
+                    <Wheel loop values={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]} value={h12} width={64} format={(v) => String(v)} onChange={(v) => update({ smartHour: to24(pm as 0 | 1, v) })} />
                     <Text style={s.unit}>시</Text>
                   </>
                 ) : (
@@ -362,85 +360,78 @@ function MoonHome({ settings, update, onSave, onSound }: {
           </Animated.View>
         </View>
 
-        <Animated.View style={{ flex: 1, opacity: p, marginTop: 8 }} pointerEvents={open ? 'auto' : 'none'}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
-            <View style={s.line} />
-            <Row label="스마트 알람" right={<Toggle on={settings.smartOn} onPress={() => update({ smartOn: !settings.smartOn })} />} />
-            {settings.smartOn ? (
-              <Text style={s.hint}>{smartHint(settings.smartHour)}</Text>
-            ) : (
-              <View>
-                <Text style={s.hint}>
-                  {slotLabel(SLOT_MIN)}~{slotLabel(SLOT_MAX)} · 10분 단위 · 원하는 시간을 여러 개 켤 수 있어요.
-                </Text>
-                <View style={s.grid}>
-                  {slots.map((m) => {
-                    const on = settings.manualSlots.includes(m);
-                    return (
-                      <Pressable key={m} onPress={() => toggleSlot(m)} style={[s.chip, on && s.chipOn]}>
-                        <Text style={[s.chipTxt, on && s.chipTxtOn]}>{slotLabel(m)}</Text>
-                      </Pressable>
-                    );
-                  })}
+        <Animated.View style={{ flex: 1, opacity: p, marginTop: 10 }} pointerEvents={open ? 'auto' : 'none'}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator={false}>
+            <View style={s.card}>
+              <Row label="스마트 알람" right={<Toggle on={settings.smartOn} onPress={() => update({ smartOn: !settings.smartOn })} />} />
+              {settings.smartOn ? (
+                <Text style={s.hint}>{smartHint(settings.smartHour)}</Text>
+              ) : (
+                <View>
+                  <Text style={s.hint}>
+                    {slotLabel(SLOT_MIN)}~{slotLabel(SLOT_MAX)} · 10분 단위 · 원하는 시간을 여러 개 켤 수 있어요.
+                  </Text>
+                  <View style={s.grid}>
+                    {slots.map((m) => {
+                      const on = settings.manualSlots.includes(m);
+                      return (
+                        <Pressable key={m} onPress={() => toggleSlot(m)} style={[s.chip, on && s.chipOn]}>
+                          <Text style={[s.chipTxt, on && s.chipTxtOn]}>{slotLabel(m)}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                 </View>
-              </View>
-            )}
-
-            <View style={s.line} />
-            <Text style={s.sec}>반복 요일 · {daysSummary(settings.days)}</Text>
-            <View style={s.days}>
-              {DAY_LABELS.map((lb, i) => {
-                const on = settings.days.includes(DAY_VALUES[i]);
-                return (
-                  <Pressable key={lb} onPress={() => toggleDay(DAY_VALUES[i])} style={[s.day, on && s.chipOn]}>
-                    <Text style={[s.chipTxt, on && s.chipTxtOn]}>{lb}</Text>
-                  </Pressable>
-                );
-              })}
+              )}
             </View>
 
-            <View style={s.line} />
-            <Row label="알람 소리" onPress={onSound} right={<Text style={s.rowVal}>{soundSummary(settings)}  ›</Text>} />
-
-            <View style={s.line} />
-            <Row label="다시 못 자게 · 문자 입력해야 끄기" right={<Toggle on={settings.assistOn} onPress={() => update({ assistOn: !settings.assistOn })} />} />
-            {settings.assistOn && (
-              <View style={{ paddingBottom: 12 }}>
-                <Text style={s.hint}>알람이 울리면 아래 문자를 그대로 입력해야 꺼져요.</Text>
-                <TextInput
-                  style={s.input}
-                  value={settings.assistPhrase}
-                  onChangeText={(t) => update({ assistPhrase: t })}
-                  placeholder={DEFAULT_PHRASE}
-                  placeholderTextColor="#666"
-                  maxLength={20}
-                  autoCorrect={false}
-                  autoCapitalize="none"
-                />
+            <View style={s.card}>
+              <Text style={s.sec}>{daysSummary(settings.days)}</Text>
+              <View style={s.days}>
+                {DAY_LABELS.map((lb, i) => {
+                  const on = settings.days.includes(DAY_VALUES[i]);
+                  return (
+                    <Pressable key={lb} onPress={() => toggleDay(DAY_VALUES[i])} style={[s.day, on && s.dayOn]}>
+                      <Text style={[s.dayTxt, on && s.dayTxtOn]}>{lb}</Text>
+                    </Pressable>
+                  );
+                })}
               </View>
-            )}
+            </View>
 
-            <View style={s.line} />
-            <Row label={`${RERING_INTERVAL_MIN}분 간격으로 다시 울리기`} right={<Toggle on={settings.reRingOn} onPress={() => update({ reRingOn: !settings.reRingOn })} />} />
-            {settings.reRingOn && (
-              <View style={[s.rowItem, { paddingTop: 0 }]}>
-                <Text style={s.hint}>끈 뒤에 다시 울리는 횟수</Text>
-                <View style={s.mini}>
-                  <Pressable hitSlop={8} onPress={() => update({ reRingCount: Math.max(1, settings.reRingCount - 1) })}><Text style={s.miniBtn}>−</Text></Pressable>
-                  <Text style={s.miniVal}>{settings.reRingCount}회</Text>
-                  <Pressable hitSlop={8} onPress={() => update({ reRingCount: Math.min(5, settings.reRingCount + 1) })}><Text style={s.miniBtn}>＋</Text></Pressable>
+            <View style={s.card}>
+              <Row label="알람 소리" onPress={onSound} right={<Text style={s.rowVal}>{soundSummary(settings)}  ›</Text>} />
+              <View style={s.sep} />
+              <Row label="수면 방지" right={<Toggle on={settings.guardOn} onPress={() => update({ guardOn: !settings.guardOn })} />} />
+              {settings.guardOn && (
+                <Text style={s.hint}>
+                  알람이 울릴 때마다 영문·숫자·특수문자가 섞인 무작위 10자리가 나와요. 똑같이 입력해야 알람이 꺼져요.
+                </Text>
+              )}
+              <View style={s.sep} />
+              <Row label={`${RERING_INTERVAL_MIN}분 간격으로 다시 울리기`} right={<Toggle on={settings.reRingOn} onPress={() => update({ reRingOn: !settings.reRingOn })} />} />
+              {settings.reRingOn && (
+                <View style={[s.rowItem, { paddingTop: 0 }]}>
+                  <Text style={[s.hint, { paddingBottom: 0 }]}>끈 뒤에 다시 울리는 횟수</Text>
+                  <View style={s.mini}>
+                    <Pressable hitSlop={8} onPress={() => update({ reRingCount: Math.max(1, settings.reRingCount - 1) })}><Text style={s.miniBtn}>−</Text></Pressable>
+                    <Text style={s.miniVal}>{settings.reRingCount}회</Text>
+                    <Pressable hitSlop={8} onPress={() => update({ reRingCount: Math.min(5, settings.reRingCount + 1) })}><Text style={s.miniBtn}>＋</Text></Pressable>
+                  </View>
                 </View>
-              </View>
-            )}
-
-            <View style={s.line} />
-            <Pressable style={[s.save, !canSave && { opacity: 0.35 }]} disabled={!canSave} onPress={onSave}>
-              <Text style={s.saveTxt}>{canSave ? '저장' : '시간을 하나 이상 골라 주세요'}</Text>
-            </Pressable>
-            <Text style={s.fine}>
-              화면을 꺼 두고 주무세요. 충전기를 꽂아 두면 좋아요. 정각에는 OS 알림 알람이 한 번 더 울려요.
-            </Text>
+              )}
+            </View>
+            <Text style={s.fine}>화면을 꺼 두고 주무세요. 충전기를 꽂아 두면 좋아요. 정각에는 OS 알림 알람이 한 번 더 울려요.</Text>
           </ScrollView>
+          <View style={s.bar}>
+            <Pressable style={s.barBtn} onPress={() => setOpen(false)}>
+              <Text style={s.barTxt}>취소</Text>
+            </Pressable>
+            <View style={s.barDiv} />
+            <Pressable style={s.barBtn} disabled={!canSave} onPress={onSave}>
+              <Text style={[s.barTxt, { fontWeight: '800' }, !canSave && { opacity: 0.35 }]}>저장</Text>
+            </Pressable>
+          </View>
         </Animated.View>
       </View>
     </SafeAreaView>
@@ -511,10 +502,12 @@ function PendingScreen({ at, left, onCancel }: { at: number; left: number; onCan
 
 /* ───────── 알람 울림 ───────── */
 
-function AlarmScreen({ assist, phrase, again, onStop }: { assist: boolean; phrase: string; again: boolean; onStop: () => void }) {
+function AlarmScreen({ guard, again, onStop }: { guard: boolean; again: boolean; onStop: () => void }) {
   const [now, setNow] = useState(Date.now());
   const [text, setText] = useState('');
-  const ok = !assist || phraseMatches(text, phrase);
+  const [code] = useState(() => (guard ? generateCode() : '')); // 울릴 때마다 새로 만든다
+  const ok = !guard || codeMatches(text, code);
+  const wrong = guard && text.trim().length >= code.length && !ok;
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
@@ -530,10 +523,10 @@ function AlarmScreen({ assist, phrase, again, onStop }: { assist: boolean; phras
         </View>
         <Text style={s.alarmTime}>{clock(now)}</Text>
         <Text style={s.alarmSub}>{again ? '다시 울리는 알람이에요. 일어나 주세요.' : '일어날 시간이에요. 천천히 일어나 보세요.'}</Text>
-        {assist && (
-          <View style={{ width: '100%', maxWidth: 360, marginTop: 24 }}>
-            <Text style={s.alarmSub}>아래 문자를 똑같이 입력하면 알람이 꺼져요</Text>
-            <Text style={s.phrase}>「{phrase}」</Text>
+        {guard && (
+          <View style={{ width: '100%', maxWidth: 360, marginTop: 22 }}>
+            <Text style={s.alarmSub}>수면 방지 · 아래 10자리를 똑같이 입력하면 꺼져요</Text>
+            <Text style={s.code} selectable={false}>{code}</Text>
             <TextInput
               style={s.input}
               value={text}
@@ -543,11 +536,15 @@ function AlarmScreen({ assist, phrase, again, onStop }: { assist: boolean; phras
               autoCorrect={false}
               autoCapitalize="none"
               autoComplete="off"
+              spellCheck={false}
+              contextMenuHidden
+              maxLength={code.length + 2}
               returnKeyType="done"
             />
+            {wrong && <Text style={[s.alarmSub, { color: C.bad, marginTop: 8 }]}>다르게 입력됐어요. 다시 확인해 주세요.</Text>}
           </View>
         )}
-        <Pressable style={[s.save, { marginTop: 28, width: 260 }, !ok && { opacity: 0.3 }]} disabled={!ok} onPress={onStop}>
+        <Pressable style={[s.save, { marginTop: 26, width: 260 }, !ok && { opacity: 0.3 }]} disabled={!ok} onPress={onStop}>
           <Text style={s.saveTxt}>알람 끄기</Text>
         </Pressable>
       </KeyboardAvoidingView>
@@ -569,17 +566,26 @@ const s = StyleSheet.create({
   unit: { color: C.text, fontSize: 20, fontWeight: '700' },
   countBig: { color: C.text, fontSize: 56, fontWeight: '700' },
   countSub: { color: C.text, fontSize: 15 },
-  line: { height: StyleSheet.hairlineWidth, backgroundColor: '#555' },
+  card: { backgroundColor: '#1c1c1e', borderRadius: 22, paddingHorizontal: 18, marginBottom: 10 },
+  sep: { height: StyleSheet.hairlineWidth, backgroundColor: '#3a3a3c' },
   rowItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, gap: 12 },
   rowTxt: { color: C.text, fontSize: 16, flexShrink: 1 },
   rowVal: { color: C.sub, fontSize: 15 },
-  hint: { color: C.sub, fontSize: 13, lineHeight: 19, paddingBottom: 10 },
+  hint: { color: C.sub, fontSize: 13, lineHeight: 19, paddingBottom: 12 },
   sec: { color: C.text, fontSize: 15, paddingTop: 14, paddingBottom: 10 },
-  days: { flexDirection: 'row', gap: 6, paddingBottom: 14 },
-  day: { flex: 1, height: 42, borderRadius: 21, borderWidth: 1, borderColor: '#444', alignItems: 'center', justifyContent: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 14 },
-  chip: { width: '18.6%', paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: '#444', alignItems: 'center' },
-  chipOn: { backgroundColor: '#fff', borderColor: '#fff' },
+  days: { flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 16 },
+  day: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  dayOn: { backgroundColor: '#fff' },
+  dayTxt: { color: '#c7c7cc', fontSize: 15 },
+  dayTxtOn: { color: '#000', fontWeight: '800' },
+  bar: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#3a3a3c', paddingBottom: 6 },
+  barBtn: { flex: 1, alignItems: 'center', paddingVertical: 18 },
+  barTxt: { color: '#fff', fontSize: 17 },
+  barDiv: { width: StyleSheet.hairlineWidth, height: 22, backgroundColor: '#555' },
+  code: { color: C.text, fontSize: 30, fontWeight: '700', textAlign: 'center', marginVertical: 14, letterSpacing: 3, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', userSelect: 'none' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 16 },
+  chip: { width: '18.6%', paddingVertical: 9, borderRadius: 10, backgroundColor: '#2c2c2e', alignItems: 'center' },
+  chipOn: { backgroundColor: '#fff' },
   chipTxt: { color: C.sub, fontSize: 13, fontVariant: ['tabular-nums'] },
   chipTxtOn: { color: '#000', fontWeight: '800' },
   input: { borderWidth: 1, borderColor: '#555', borderRadius: 12, color: '#fff', fontSize: 18, paddingHorizontal: 14, paddingVertical: 12, textAlign: 'center' },
@@ -601,7 +607,6 @@ const s = StyleSheet.create({
   armedHint: { color: '#6a6a70', fontSize: 12, marginTop: 10, textAlign: 'center' },
   alarmTime: { color: C.text, fontSize: 64, fontWeight: '200', marginTop: 22, fontVariant: ['tabular-nums'] },
   alarmSub: { color: C.sub, fontSize: 15, marginTop: 6, textAlign: 'center' },
-  phrase: { color: C.text, fontSize: 24, fontWeight: '700', textAlign: 'center', marginVertical: 12 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14 },
   back: { color: C.text, fontSize: 34, width: 28, lineHeight: 34 },
   headerTitle: { color: C.text, fontSize: 18, fontWeight: '700' },

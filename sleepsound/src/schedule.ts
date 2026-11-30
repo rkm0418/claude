@@ -74,8 +74,30 @@ export function daysSummary(days: number[]): string {
   return DAY_VALUES.filter((v) => days.includes(v)).map((v) => DAY_LABELS[DAY_VALUES.indexOf(v)]).join('·') + ' 반복';
 }
 
-/** 확인 문자 입력이 맞는지(앞뒤 공백은 무시). */
-export function phraseMatches(input: string, phrase: string): boolean {
-  const p = phrase.trim();
-  return p.length > 0 && input.trim() === p;
+// ── 수면 방지: 알람이 울릴 때마다 만드는 무작위 확인 코드 ──
+// 폰 키보드에서 헷갈리는 글자(0/O, 1/l/I)는 뺀다.
+const LETTERS = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
+const DIGITS = '23456789';
+const SPECIALS = '!@#$%&*?+=-_';
+export const CODE_LENGTH = 10;
+
+/** 영문·숫자·특수문자가 모두 들어간 10자리 무작위 코드. rand는 테스트용으로 바꿀 수 있다. */
+export function generateCode(rand: () => number = Math.random): string {
+  const pick = (set: string) => set[Math.floor(rand() * set.length) % set.length];
+  const chars: string[] = [];
+  // 종류마다 최소 2개를 보장하고 나머지는 전체에서 고른다.
+  for (let i = 0; i < 2; i++) chars.push(pick(LETTERS), pick(DIGITS), pick(SPECIALS));
+  const all = LETTERS + DIGITS + SPECIALS;
+  while (chars.length < CODE_LENGTH) chars.push(pick(all));
+  // 섞기(Fisher–Yates)
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1)) % (i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
+/** 입력이 코드와 정확히 같은지(대소문자 구분, 앞뒤 공백만 무시). */
+export function codeMatches(input: string, code: string): boolean {
+  return code.length > 0 && input.trim() === code;
 }

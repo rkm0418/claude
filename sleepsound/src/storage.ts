@@ -8,8 +8,7 @@ export interface Settings extends SoundSettings {
   smartHour: number; // 0~23
   manualSlots: number[]; // 일반 알람 시각(자정부터의 분)
   days: number[]; // 반복 요일(0=일 … 6=토). 비어 있으면 한 번만
-  assistOn: boolean; // 확인 문자를 입력해야 알람이 꺼진다
-  assistPhrase: string;
+  guardOn: boolean; // 수면 방지: 울릴 때마다 나오는 무작위 10자리 코드를 입력해야 알람이 꺼진다
   reRingOn: boolean; // 끈 뒤 10분 간격으로 다시 울린다
   reRingCount: number; // 다시 울리는 횟수
   armedOn: boolean; // 알람이 켜져 있는 상태(앱을 다시 열어도 이어서 대기)
@@ -20,8 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   smartHour: 7,
   manualSlots: [],
   days: [],
-  assistOn: false,
-  assistPhrase: '일어났다',
+  guardOn: false,
   reRingOn: false,
   reRingCount: 3,
   armedOn: false,
