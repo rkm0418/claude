@@ -20,6 +20,27 @@ npx expo run:android      # iOS는 Mac에서 npx expo run:ios
 ```
 화면만 켜 둔 채 가볍게 보려면 `npx expo start` 후 Expo Go로 QR을 스캔하세요(알람 설정 화면 확인용).
 
+## APK 만들기
+화면을 꺼도 측정되는 실제 앱은 APK로 설치해서 씁니다(Expo Go는 화면이 꺼지면 측정이 멈춥니다).
+
+**방법 A. Expo 클라우드 빌드 (설치 없이, 계정만 있으면 됨)**
+```
+cd sleepsound && npm install
+npx eas-cli login
+npx eas-cli build -p android --profile preview
+```
+끝나면 터미널에 APK 다운로드 주소가 나옵니다. 폰에서 열어 설치하세요.
+
+**방법 B. 내 컴퓨터에서 직접 빌드** (JDK 17, Android SDK가 있어야 함)
+```
+cd sleepsound && npm install
+npx expo prebuild --platform android
+cd android && ./gradlew assembleRelease
+```
+결과: `android/app/build/outputs/apk/release/app-release.apk`
+
+설치 전에 `app.json`의 `android.package`(지금은 `com.example.sleepsound`)를 내 앱 이름으로 바꿔 두면 좋습니다. 설치 뒤 처음 켤 때 마이크와 알림 권한을 허용해 주세요.
+
 ## 분석 방식
 - 스마트 알람은 시간대 시작 15분 전부터 마이크 소리와 가속도 센서(침대 움직임)를 1초마다 확인합니다. 그 전에는 꺼져 있습니다.
 - 최근 2분 안에 뒤척임이 있거나 소리로 뒤척임이 잡히면 얕은 잠으로 보고 알람을 울립니다. 알람 소리는 30초에 걸쳐 서서히 커집니다.
