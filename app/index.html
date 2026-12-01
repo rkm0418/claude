@@ -80,13 +80,22 @@
     <button class="btn" id="bkImport" type="button">불러오기</button>
     <input type="file" id="bkFile" accept=".json,application/json" class="hide">
   </div>
-  <div class="sel-cat hide" id="selCatRow"><span class="note">분류 바꾸기</span><div id="selCat"></div></div>
-  <div class="export-bar hide" id="selBar">
-    <span class="sel-count" id="selCount"></span>
-    <button class="btn" id="selDel" type="button">삭제</button>
-    <button class="btn pri" id="selVar" type="button">변형 문제 만들기</button>
-    <button class="btn" id="selExport" type="button">내보내기</button>
-    <button class="btn" id="selCancel" type="button">취소</button>
+  <!-- 꾹 눌러 고르면 아래에서 올라오는 팝업 -->
+  <div class="sel-sheet hide" id="selSheet">
+    <div class="sel-cat" id="selCatRow"><span class="note">분류 바꾸기</span><div id="selCat"></div></div>
+    <div class="sel-actions" id="selBar">
+      <span class="sel-count" id="selCount"></span>
+      <button class="btn" id="selCancel" type="button">취소</button>
+    </div>
+    <div class="sel-actions">
+      <button class="btn pri" id="selExam" type="button">모의고사 PDF</button>
+      <button class="btn pri" id="selVar" type="button">변형 모의고사 PDF</button>
+      <button class="btn pri" id="selNote" type="button">오답노트 PDF</button>
+    </div>
+    <div class="sel-actions">
+      <button class="btn" id="selExport" type="button">내보내기</button>
+      <button class="btn" id="selDel" type="button">삭제</button>
+    </div>
   </div>
   <div class="note" id="pdfMsg" role="status"></div>
 </dialog>
