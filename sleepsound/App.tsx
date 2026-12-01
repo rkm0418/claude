@@ -9,12 +9,12 @@ import {
   SafeAreaView,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { FONT_FILES, Text, TextInput } from './src/ui';
 import { useNightTracker } from './src/useNightTracker';
 import {
   DEFAULT_SETTINGS,
@@ -56,9 +56,13 @@ import { C } from './src/theme';
 import { Breathe, FadeIn, Halo, PressScale, useLoop, useShake } from './src/motion';
 
 const MOON = require('./assets/moon.png');
+// 휠에 넘기는 값은 모듈 상수로 둔다(렌더마다 새 배열이면 휠 모션을 매번 다시 만든다).
+const AMPM = [0, 1];
+const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export default function App() {
+  const [fontsLoaded] = useFonts(FONT_FILES);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [loaded, setLoaded] = useState(false);
   const [page, setPage] = useState<'home' | 'sound'>('home');
@@ -209,6 +213,7 @@ export default function App() {
     return () => clearInterval(id);
   }, [reRingAt, tracker.ring]);
 
+  if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   if (tracker.state === 'alarm') {
     return (
       <AlarmScreen
@@ -356,7 +361,7 @@ function MoonHome({ settings, update, onSave, onSound }: {
     <SafeAreaView style={s.root}>
       <StatusBar style="light" />
       <View style={s.area} onLayout={(e) => setAreaH(e.nativeEvent.layout.height)}>
-        <Animated.Text style={[s.title, { opacity: p }]}>기상 시간</Animated.Text>
+        <Animated.View style={{ opacity: p }}><Text style={s.title}>기상 시간</Text></Animated.View>
         {open && (
           <Pressable style={s.close} onPress={() => setOpen(false)} hitSlop={16}>
             <Text style={s.closeTxt}>✕</Text>
@@ -374,8 +379,8 @@ function MoonHome({ settings, update, onSave, onSound }: {
               <Animated.View style={[s.wheels, { opacity: p }]} pointerEvents={open ? 'auto' : 'none'}>
                 {settings.smartOn ? (
                   <>
-                    <Wheel values={[0, 1]} value={pm} width={70} format={(v) => (v ? '오후' : '오전')} onChange={(v) => update({ smartHour: to24(v as 0 | 1, h12) })} />
-                    <Wheel loop values={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]} value={h12} width={64} format={(v) => String(v)} onChange={(v) => update({ smartHour: to24(pm as 0 | 1, v) })} />
+                    <Wheel values={AMPM} value={pm} width={70} format={(v) => (v ? '오후' : '오전')} onChange={(v) => update({ smartHour: to24(v as 0 | 1, h12) })} />
+                    <Wheel loop values={HOURS} value={h12} width={64} format={(v) => String(v)} onChange={(v) => update({ smartHour: to24(pm as 0 | 1, v) })} />
                     <Text style={s.unit}>시</Text>
                   </>
                 ) : (
@@ -415,9 +420,11 @@ function MoonHome({ settings, update, onSave, onSound }: {
                 {DAY_LABELS.map((lb, i) => {
                   const on = settings.days.includes(DAY_VALUES[i]);
                   return (
-                    <PressScale key={lb} onPress={() => toggleDay(DAY_VALUES[i])} depth={0.82} style={[s.day, on && s.dayOn]}>
-                      <Text style={[s.dayTxt, on && s.dayTxtOn]}>{lb}</Text>
-                    </PressScale>
+                    <View key={lb} style={s.dayCell}>
+                      <PressScale onPress={() => toggleDay(DAY_VALUES[i])} depth={0.82} style={[s.day, on && s.dayOn]}>
+                        <Text style={[s.dayTxt, on && s.dayTxtOn]}>{lb}</Text>
+                      </PressScale>
+                    </View>
                   );
                 })}
               </View>
@@ -613,12 +620,13 @@ const s = StyleSheet.create({
   card: { backgroundColor: '#1c1c1e', borderRadius: 22, paddingHorizontal: 18, marginBottom: 10 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: '#3a3a3c' },
   rowItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, gap: 12 },
-  rowTxt: { color: C.text, fontSize: 16, flexShrink: 1 },
+  rowTxt: { color: C.text, fontSize: 15, flexShrink: 1 },
   rowVal: { color: C.sub, fontSize: 15 },
   hint: { color: C.sub, fontSize: 13, lineHeight: 19, paddingBottom: 12 },
   sec: { color: C.text, fontSize: 15, paddingTop: 14, paddingBottom: 10 },
-  days: { flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 16 },
-  day: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  days: { flexDirection: 'row', paddingBottom: 16 },
+  dayCell: { flex: 1, alignItems: 'center' },
+  day: { width: '100%', maxWidth: 38, aspectRatio: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   dayOn: { backgroundColor: '#fff' },
   dayTxt: { color: '#c7c7cc', fontSize: 15 },
   dayTxtOn: { color: '#000', fontWeight: '800' },
