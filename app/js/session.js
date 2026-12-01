@@ -1,5 +1,5 @@
 /* 질문 세션: 문제 올림 → 궁금한 점 묻기(자동 풀이 없음) → 끝내기 */
-import { $, blobToDataUrl } from "./util.js";
+import { $, blobToDataUrl, dataUrlToBlob } from "./util.js";
 import { fillRich, joinSections, parseSections } from "./rich.js";
 import { callClaude, imageBlock, parseFirst, cleanReply, ApiError } from "./claude.js";
 import { resetDrawer } from "./drawer.js";
@@ -65,9 +65,9 @@ function entryCtx(entry) {
 
 /** 저장 선택: 빨간 동그라미 아이콘 아래에 이름을 쓴 버튼 4개 (얻음 · 애매 · 개념 · 어려움).
     누르면 바로 오답노트에 저장하고, 다른 버튼을 누르면 분류만 바뀜 */
-function makeSaveBar() {
+function makeSaveBar(cat = null) {
   const bar = $("saveBar"); bar.textContent = "";
-  bar.appendChild(categoryBar({ onChange: cat => persist(cat) }).el);
+  bar.appendChild(categoryBar({ value: cat, onChange: cat => persist(cat) }).el);
 }
 
 /** 오답노트에는 내가 담은 칸만 저장 (칸이 없는 짧은 답은 그대로) */
@@ -89,6 +89,20 @@ export function startSession(problem) {
   setAskMode(true);
   setTimeout(() => $("askText").focus(), 400);
   if (problem.blob) setTimeout(() => { if (S && !S.qa.length) ask(AUTO_Q) }, 450); // 사진이 있으면 바로 풀이 시작
+}
+
+/** 오답노트에 저장한 문제로 질문 화면에 돌아와 이어서 질문 (체크·남기기·형광펜·분류 모두 그대로 쓸 수 있고 같은 노트에 저장됨) */
+export function resumeFromNote(n) {
+  const text = (n.tr || n.text || "").trim();
+  S = {
+    problem: { text: "", blob: !text && n.img ? dataUrlToBlob(n.img) : null, dims: null, src: null, rect: null, rmColor: true },
+    qa: [], transcript: text, ans: n.ans || "", memo: n.memo || "", keep: n.keep || [], figs: n.figs || [], noteId: n.id, t: n.t, cat: n.cat,
+  };
+  $("msgs").textContent = ""; makeSaveBar(n.cat); $("saveBar").classList.remove("hide");
+  S.qa = (n.qa || []).map(x => ({ q: x.q, a: x.a, skip: new Set(), hl: x.hl || [] })); // 저장해 둔 답은 담은 상태
+  S.qa.forEach(e => { addMsg("u", e.q); addMsg("a", e.a, e) });
+  resetEndButton(); setAskMode(true);
+  setTimeout(() => $("askText").focus(), 400);
 }
 
 function resetEndButton() {

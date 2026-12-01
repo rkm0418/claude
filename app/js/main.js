@@ -2,7 +2,7 @@
 import { $, initButtonEffects, initFullscreen, initDialogs } from "./util.js";
 import { initSettings } from "./settings.js";
 import { initDrawer } from "./drawer.js";
-import { initSession, startSession } from "./session.js";
+import { initSession, startSession, resumeFromNote } from "./session.js";
 import { initNotes } from "./notes.js";
 import { initChips } from "./rich.js";
 import { initSelectionTools } from "./selection.js";
@@ -14,7 +14,7 @@ initSettings();
 initDrawer({ onStart: startSession });
 document.getElementById("dock").inert = true;
 initSession();
-initNotes();
+initNotes({ onResume: resumeFromNote });
 initChips();
 initSelectionTools();
 

@@ -65,6 +65,3 @@ select[hidden]{display:none}
 .sel-cat{display:flex;flex-direction:column;gap:6px}
 .sel-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .sel-actions .btn{flex:0 1 auto}
-.nq-form{display:flex;gap:8px;margin-top:10px}
-.nq-form input{flex:1;min-width:0;border:1.5px solid #000;background:#fff;border-radius:12px;padding:8px 12px}
-.nq-st{min-height:1.2em;margin-top:4px}

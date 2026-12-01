@@ -7,7 +7,6 @@ import { CATS } from "./cats.js";
 import { swipeSelect } from "./picker.js";
 import { categoryBar, CAT_SHORT } from "./catbar.js";
 import { exportBackup, readBackup, importBackup } from "./backup.js";
-import { askMore } from "./noteask.js";
 
 
 let curCat = 1; // 처음엔 "얻은 것 있음"
@@ -120,7 +119,7 @@ function card(n) {
   const edit = el("button", "x", ""); edit.type = "button"; edit.setAttribute("aria-label", "수정");
   edit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/></svg>';
   edit.onclick = () => editCard(n, c);
-  const askBtn = el("button", "x", ""); askBtn.type = "button"; askBtn.setAttribute("aria-label", "이 문제에 질문하기");
+  const askBtn = el("button", "x", ""); askBtn.type = "button"; askBtn.setAttribute("aria-label", "이 문제로 이어서 질문하기");
   askBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>';
   const memoBtn = el("button", "x", ""); memoBtn.type = "button"; memoBtn.setAttribute("aria-label", "메모");
   memoBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
@@ -152,23 +151,7 @@ function card(n) {
   if (n.img) {
     const od = el("div", "note orig", "원본 사진 (PDF에는 안 들어가요)"), im = new Image(); im.alt = "원본 사진"; im.src = n.img; od.appendChild(im); dt.appendChild(od);
   }
-  // 그 자리에서 더 질문하기: 답이 이 카드에 이어 붙음
-  const form = el("form", "nq-form"), inp = el("input"), send = el("button", "btn pri", "질문"), st = el("div", "note nq-st");
-  inp.type = "text"; inp.placeholder = "이 문제에서 더 궁금한 점"; inp.setAttribute("aria-label", "이 문제에 질문하기"); inp.autocomplete = "off"; send.type = "submit";
-  form.append(inp, send); dt.append(form, st);
-  form.onsubmit = async e => {
-    e.preventDefault();
-    const q = inp.value.trim();
-    if (!q || send.disabled) return;
-    send.disabled = true; st.textContent = "답을 쓰는 중…";
-    try {
-      const a = await askMore(n, q);
-      n.qa = [...(n.qa || []), { q, a, hl: [] }]; await notes.put(n);
-      const nc = card(n); nc.querySelector("details").open = true; c.replaceWith(nc); // 새 답이 보이게 카드를 다시 그림
-      nc.querySelector(".nq-form input")?.focus({ preventScroll: true });
-    } catch (err) { st.textContent = err.message || "문제가 생겼어요."; send.disabled = false }
-  };
-  askBtn.onclick = () => { dt.open = true; c.scrollIntoView({ block: "nearest" }); setTimeout(() => inp.focus(), 50) };
+  askBtn.onclick = () => { closeDialog($("noteDlg")); onResume?.(n) }; // 질문 화면으로 돌아가 이어서 질문
   c.appendChild(dt);
   return c;
 }
@@ -193,7 +176,9 @@ async function renderNotes() {
   sel = new Set([...sel].filter(id => mine.some(n => n.id === id))); paintSel();
 }
 
-export function initNotes() {
+let onResume = null;
+export function initNotes(opts = {}) {
+  onResume = opts.onResume;
   initFigEditor();
   // 분류 선택: 아이콘 아래 이름이 있는 버튼 (눌러서 선택)
   catbar = categoryBar({ value: curCat, showCount: true, onChange: cat => { curCat = cat; sel.clear(); renderNotes() } });

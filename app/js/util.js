@@ -126,3 +126,10 @@ export function saveFile(name, blob) {
   a.style.display = "none"; document.body.appendChild(a); a.click();
   setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href) }, 10000);
 }
+
+/** data: 주소 → Blob (저장된 사진을 다시 보낼 때) */
+export function dataUrlToBlob(url) {
+  const [head, b64] = url.split(","), type = /data:([^;]+)/.exec(head)?.[1] || "image/jpeg", bin = atob(b64), arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type });
+}
