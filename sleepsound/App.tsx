@@ -11,6 +11,7 @@ import {
   StyleSheet,
   View,
   useWindowDimensions,
+  type ScrollViewInstance,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -51,7 +52,7 @@ import {
 import { DEFAULT_SOUND_ID, pickAlarmSource } from './src/sounds';
 import { SoundPicker } from './src/SoundPicker';
 import { Wheel, ITEM } from './src/Wheel';
-import { MAX_PRESETS, addPreset, defaultName, removePreset, sameData, snapshot, toPatch } from './src/presets';
+import { MAX_PRESETS, addPreset, defaultName, presetDetail, removePreset, sameData, snapshot, toPatch, type Preset } from './src/presets';
 import * as Haptics from 'expo-haptics';
 import { C } from './src/theme';
 import { Float, FadeIn, Halo, PressScale, useFloat, useShake } from './src/motion';
@@ -308,53 +309,100 @@ function soundSummary(st: Settings): string {
 
 /* ───────── 프리셋 ───────── */
 
+const CARD_GAP = 10;
+
 function PresetCard({ settings, update }: { settings: Settings; update: (p: Partial<Settings>) => void }) {
   const [editing, setEditing] = useState(false);
   const [naming, setNaming] = useState<string | null>(null); // null이면 이름 입력이 닫혀 있다
+  const [w, setW] = useState(0);
+  const ref = useRef<ScrollViewInstance>(null);
   const cur = snapshot(settings);
+  const smart = settings.smartOn;
+  const list = settings.presets.filter((x) => x.data.smartOn === smart); // 스마트 알람 / 직접 알람으로 나뉜다
   const full = settings.presets.length >= MAX_PRESETS;
-  const apply = (id: string) => {
-    const pr = settings.presets.find((x) => x.id === id);
-    if (!pr) return;
+  const cardW = Math.min(w * 0.78, 300);
+  const step = cardW + CARD_GAP;
+
+  // 종류를 바꾸면 카드 목록이 바뀌므로 맨 앞으로 돌려 놓는다.
+  useEffect(() => {
+    ref.current?.scrollTo({ x: 0, animated: false });
+  }, [smart]);
+
+  const apply = (pr: Preset) => {
     update(toPatch(pr.data, [DEFAULT_SOUND_ID, ...settings.sounds.map((x) => x.id)]));
     Haptics.selectionAsync().catch(() => {});
   };
+  // 스와이프가 멈춘 카드를 바로 적용한다.
+  const settle = (x: number) => {
+    if (editing || step <= 0) return;
+    const pr = list[Math.round(x / step)];
+    if (pr && !sameData(pr.data, cur)) apply(pr);
+  };
   const commit = () => {
     const next = addPreset(settings.presets, naming ?? '', cur);
-    if (next) update({ presets: next });
+    if (next) {
+      update({ presets: next });
+      setTimeout(() => ref.current?.scrollTo({ x: step * list.length, animated: true }), 60);
+    }
     setNaming(null);
   };
+
   return (
-    <View>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       <View style={s.presetHead}>
-        <Text style={s.sec}>프리셋</Text>
-        {settings.presets.length > 0 && (
+        <View style={s.ptabs}>
+          {[true, false].map((v) => (
+            <PressScale key={String(v)} depth={0.92} style={[s.ptab, smart === v && s.ptabOn]} onPress={() => update({ smartOn: v })}>
+              <Text style={[s.ptabTxt, smart === v && s.ptabTxtOn]}>{v ? '스마트 알람' : '직접 알람'}</Text>
+            </PressScale>
+          ))}
+        </View>
+        {list.length > 0 && (
           <Pressable hitSlop={12} onPress={() => setEditing(!editing)}>
             <Text style={s.editTxt}>{editing ? '완료' : '편집'}</Text>
           </Pressable>
         )}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.presetRow} keyboardShouldPersistTaps="handled">
-        {settings.presets.map((pr) => {
-          const on = !editing && sameData(pr.data, cur);
-          return (
-            <PressScale
-              key={pr.id}
-              depth={0.92}
-              style={[s.pchip, on && s.pchipOn]}
-              onPress={() => (editing ? update({ presets: removePreset(settings.presets, pr.id) }) : apply(pr.id))}
-            >
-              <Text style={[s.ptxt, on && s.ptxtOn]}>{pr.name}</Text>
-              {editing && <Text style={s.pdel}>✕</Text>}
+      {w > 0 && (
+        <ScrollView
+          ref={ref}
+          horizontal
+          nestedScrollEnabled
+          showsHorizontalScrollIndicator={false}
+          snapToInterval={step}
+          snapToAlignment="start"
+          decelerationRate="fast"
+          contentContainerStyle={{ paddingRight: Math.max(0, w - cardW) }}
+          keyboardShouldPersistTaps="handled"
+          onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.x)}
+          onScrollEndDrag={(e) => {
+            // 손을 뗀 뒤 더 미끄러지지 않는 경우(속도 0)에는 바로 적용한다.
+            if (Math.abs(e.nativeEvent.velocity?.x ?? 1) < 0.05) settle(e.nativeEvent.contentOffset.x);
+          }}
+        >
+          {list.map((pr) => {
+            const on = !editing && sameData(pr.data, cur);
+            return (
+              <PressScale
+                key={pr.id}
+                depth={0.97}
+                style={[s.pcard, { width: cardW }, on && s.pcardOn]}
+                onPress={() => (editing ? update({ presets: removePreset(settings.presets, pr.id) }) : apply(pr))}
+              >
+                <Text style={[s.pcTitle, on && s.pcTitleOn]} numberOfLines={1}>{pr.name}</Text>
+                <Text style={[s.pcSub, on && s.pcSubOn]} numberOfLines={1}>{presetDetail(pr.data)}</Text>
+                {editing && <Text style={s.pdelCorner}>✕</Text>}
+              </PressScale>
+            );
+          })}
+          {!full && !editing && (
+            <PressScale depth={0.97} style={[s.pcard, s.pcNew, { width: cardW }]} onPress={() => setNaming(defaultName(cur))}>
+              <Text style={s.pcTitle}>＋ 현재 설정 저장</Text>
             </PressScale>
-          );
-        })}
-        {!full && !editing && (
-          <PressScale depth={0.92} style={[s.pchip, s.pnew]} onPress={() => setNaming(defaultName(cur))}>
-            <Text style={s.ptxt}>＋ 저장</Text>
-          </PressScale>
-        )}
-      </ScrollView>
+          )}
+        </ScrollView>
+      )}
+      <View style={{ height: 16 }} />
       {naming !== null && (
         <FadeIn>
           <View style={s.nameRow}>
@@ -393,7 +441,7 @@ function MoonHome({ settings, update, onSave, onSound }: {
   const [open, setOpen] = useState(false);
   const p = useRef(new Animated.Value(0)).current; // 0: 달만 보임, 1: 설정 화면
   const ty = useRef(new Animated.Value(0)).current;
-  const float = useFloat(8, 5200, 7400);
+  const floatY = useFloat(8, 5200);
   const [areaH, setAreaH] = useState(0);
   const [slotY, setSlotY] = useState(0);
   const dy = areaH > 0 ? areaH / 2 - (slotY + D / 2) : 0; // 달을 화면 가운데로 옮기는 거리
@@ -447,7 +495,7 @@ function MoonHome({ settings, update, onSave, onSound }: {
         )}
 
         <View style={{ height: D, marginTop: 12 }} onLayout={(e) => setSlotY(e.nativeEvent.layout.y)}>
-          <Animated.View style={{ width: D, height: D, alignSelf: 'center', opacity: intro, transform: [{ translateY: ty }, { translateY: introY }, { translateY: Animated.multiply(float.y, floatAmp) }, { translateX: Animated.multiply(float.x, floatAmp) }, { scale }] }}>
+          <Animated.View style={{ width: D, height: D, alignSelf: 'center', opacity: intro, transform: [{ translateY: ty }, { translateY: introY }, { translateY: Animated.multiply(floatY, floatAmp) }, { scale }] }}>
             <Animated.View pointerEvents="none" style={{ position: 'absolute', opacity: closedOnly }}>
               <Halo size={D} rings={2} period={4200} strength={0.22} />
             </Animated.View>
@@ -566,7 +614,7 @@ function HoldMoon({ size, onDone, children }: { size: number; onDone: () => void
   const box = size + 20 + 52;
   return (
     <FadeIn style={{ alignItems: 'center' }}>
-      <Float amp={7} periodY={5200} periodX={7400}>
+      <Float amp={7} period={5200}>
       <View style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
         <Halo size={size + 20} rings={2} period={4200} />
         <Pressable onPressIn={start} onPressOut={end} accessibilityLabel="달을 길게 누르면 취소">
@@ -643,7 +691,7 @@ function AlarmScreen({ guard, again, onStop }: { guard: boolean; again: boolean;
       <StatusBar style="light" />
       <KeyboardAvoidingView style={[s.root, s.center]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <FadeIn style={{ alignItems: 'center', width: '100%' }}>
-          <Float amp={11} periodY={2600} periodX={3700}>
+          <Float amp={11} period={2600}>
             <View style={{ width: 280, height: 280, alignItems: 'center', justifyContent: 'center' }}>
               <Halo size={210} rings={3} period={2200} strength={0.4} />
               <View style={s.glowOuter}>
@@ -706,8 +754,21 @@ const s = StyleSheet.create({
   rowVal: { color: C.sub, fontSize: 15 },
   hint: { color: C.sub, fontSize: 13, lineHeight: 19, paddingBottom: 12 },
   sec: { color: C.text, fontSize: 15, paddingTop: 14, paddingBottom: 10 },
-  presetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  editTxt: { color: C.sub, fontSize: 14, paddingTop: 4 },
+  presetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 },
+  ptabs: { flexDirection: 'row', gap: 6 },
+  ptab: { paddingHorizontal: 14, height: 34, borderRadius: 17, justifyContent: 'center' },
+  ptabOn: { backgroundColor: '#fff' },
+  ptabTxt: { color: C.sub, fontSize: 14 },
+  ptabTxtOn: { color: '#000', fontWeight: '700' },
+  pcard: { height: 78, borderRadius: 18, backgroundColor: '#2c2c2e', paddingHorizontal: 16, justifyContent: 'center', marginRight: CARD_GAP },
+  pcardOn: { backgroundColor: '#fff' },
+  pcTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  pcTitleOn: { color: '#000' },
+  pcSub: { color: C.sub, fontSize: 13, marginTop: 6 },
+  pcSubOn: { color: '#48484a' },
+  pcNew: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#555', borderStyle: 'dashed', alignItems: 'center' },
+  pdelCorner: { position: 'absolute', right: 14, top: 10, color: C.bad, fontSize: 14 },
+  editTxt: { color: C.sub, fontSize: 14 },
   presetRow: { gap: 8, paddingBottom: 16, paddingRight: 8 },
   pchip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 38, borderRadius: 19, backgroundColor: '#2c2c2e' },
   pchipOn: { backgroundColor: '#fff' },

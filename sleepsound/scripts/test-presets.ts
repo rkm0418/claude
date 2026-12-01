@@ -1,4 +1,4 @@
-import { snapshot, sameData, defaultName, toPatch, addPreset, removePreset, MAX_PRESETS } from '../src/presets.ts';
+import { snapshot, sameData, defaultName, presetDetail, toPatch, addPreset, removePreset, MAX_PRESETS } from '../src/presets.ts';
 import type { Settings } from '../src/storage';
 
 const eq = (a: unknown, b: unknown, msg: string) => {
@@ -30,6 +30,11 @@ eq(defaultName(snapshot({ ...base, smartHour: 19, days: [0, 1, 2, 3, 4, 5, 6] } 
 eq(defaultName(snapshot({ ...base, smartOn: false, manualSlots: [360], days: [] } as Settings)), '06:00', '이름: 일반 1개');
 eq(defaultName(snapshot({ ...base, smartOn: false, manualSlots: [360, 370, 380], days: [6, 0] } as Settings)), '3개 알람 · 토일', '이름: 일반 여러 개');
 eq(defaultName(snapshot({ ...base, smartHour: 0, days: [] } as Settings)), '오전 12시', '이름: 0시는 12시');
+
+// 카드 요약
+eq(presetDetail(snapshot({ ...base, days: [1, 3, 5] } as Settings)), '오전 7시대 · 월수금 · 수면 방지 · 재알람 3회', '요약: 스마트');
+eq(presetDetail(snapshot({ ...base, smartOn: false, manualSlots: [360, 370], days: [], guardOn: false, reRingOn: false } as Settings)), '06:00·06:10 · 한 번', '요약: 직접 알람');
+eq(presetDetail(snapshot({ ...base, smartOn: false, manualSlots: [360, 370, 380, 390, 400], days: [0, 1, 2, 3, 4, 5, 6], guardOn: false, reRingOn: false } as Settings)), '06:00·06:10·06:20 외 2 · 매일', '요약: 많을 때 줄임');
 
 // 적용: 지워진 소리는 기본 알람음으로
 const patch = toPatch(snapshot(base), ['default', 'a']);

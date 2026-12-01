@@ -73,6 +73,28 @@ export function defaultName(d: PresetData): string {
   return [time, days].filter(Boolean).join(' · ');
 }
 
+/** 카드 둘째 줄: "오전 7시대 · 월수금 · 수면 방지 · 재알람 3회" */
+export function presetDetail(d: PresetData): string {
+  const parts: string[] = [];
+  if (d.smartOn) {
+    const { pm, h12 } = to12(d.smartHour);
+    parts.push(`${pm ? '오후' : '오전'} ${h12}시대`);
+  } else {
+    const labels = asc(d.manualSlots).map(slotLabel);
+    parts.push(labels.length <= 3 ? labels.join('·') : `${labels.slice(0, 3).join('·')} 외 ${labels.length - 3}`);
+  }
+  parts.push(
+    d.days.length === 0
+      ? '한 번'
+      : d.days.length === 7
+        ? '매일'
+        : DAY_VALUES.filter((v) => d.days.includes(v)).map((v) => DAY_LABELS[DAY_VALUES.indexOf(v)]).join(''),
+  );
+  if (d.guardOn) parts.push('수면 방지');
+  if (d.reRingOn) parts.push(`재알람 ${d.reRingCount}회`);
+  return parts.join(' · ');
+}
+
 /** 프리셋을 설정에 적용할 값. 지워진 소리를 가리키면 기본 알람음으로 바꾼다. */
 export function toPatch(d: PresetData, validSoundIds: string[]): Partial<Settings> {
   const ok = (id: string) => validSoundIds.includes(id);

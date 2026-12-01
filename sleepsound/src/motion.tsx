@@ -14,14 +14,14 @@ function useSine(period: number, amp: number, phase = 0) {
   return t.interpolate({ inputRange: PHASE, outputRange: PHASE.map((p) => Math.sin(2 * Math.PI * (p + phase)) * amp) });
 }
 
-/** 위아래·좌우가 서로 다른 느린 주기로 흔들려서 공중에 떠 있는 느낌을 준다. 크기는 변하지 않는다. */
-export function useFloat(amp = 7, periodY = 5200, periodX = 7400) {
-  return { y: useSine(periodY, amp), x: useSine(periodX, amp * 0.55, 0.25) };
+/** 위아래로만 천천히 떠올랐다 가라앉아 공중에 떠 있는 느낌을 준다. 크기와 좌우 위치는 변하지 않는다. */
+export function useFloat(amp = 7, period = 5200) {
+  return useSine(period, amp);
 }
 
-export function Float({ children, amp = 7, periodY = 5200, periodX = 7400 }: { children: React.ReactNode; amp?: number; periodY?: number; periodX?: number }) {
-  const f = useFloat(amp, periodY, periodX);
-  return <Animated.View style={{ transform: [{ translateY: f.y }, { translateX: f.x }] }}>{children}</Animated.View>;
+export function Float({ children, amp = 7, period = 5200 }: { children: React.ReactNode; amp?: number; period?: number }) {
+  const y = useFloat(amp, period);
+  return <Animated.View style={{ transform: [{ translateY: y }] }}>{children}</Animated.View>;
 }
 
 /** 달 뒤로 번져 나가며 사라지는 빛 고리. size는 달 지름. */
