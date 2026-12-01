@@ -52,7 +52,7 @@ import {
 import { DEFAULT_SOUND_ID, pickAlarmSource } from './src/sounds';
 import { SoundPicker } from './src/SoundPicker';
 import { Wheel, ITEM } from './src/Wheel';
-import { MAX_PRESETS, addPreset, nameChoices, overwritePresets, presetDetail, removePresets, renamePreset, sameData, snapshot, toPatch, toggleId, type Preset } from './src/presets';
+import { MAX_PRESETS, addPreset, defaultName, overwritePresets, presetSub, presetTitle, removePresets, sameData, snapshot, toPatch, toggleId, type Preset } from './src/presets';
 import * as Haptics from 'expo-haptics';
 import { C } from './src/theme';
 import { Float, FadeIn, Halo, PressScale, useFloat, useShake } from './src/motion';
@@ -313,41 +313,35 @@ const CARD_GAP = 10;
 
 function PresetCard({ settings, update }: { settings: Settings; update: (p: Partial<Settings>) => void }) {
   const [sel, setSel] = useState<string[]>([]); // 꾹 눌러 고른 프리셋들(여러 개)
-  const [naming, setNaming] = useState<{ id: string | null } | null>(null); // 이름 고르기: id가 null이면 새 프리셋, 아니면 이름 바꾸기
-  const [nameIdx, setNameIdx] = useState(0);
   const [w, setW] = useState(0);
   const ref = useRef<ScrollViewInstance>(null);
   const cur = snapshot(settings);
   const smart = settings.smartOn;
-  const list = settings.presets.filter((x) => x.data.smartOn === smart); // 스마트 알람 / 직접 알람으로 나뉜다
+  const list = settings.presets.filter((x) => x.data.smartOn === smart); // 스마트 알람 / 직접 알람으로 나뉘고, 시간대 순으로 놓인다
   const selecting = sel.length > 0;
   const full = settings.presets.length >= MAX_PRESETS;
   const cardW = Math.min(w * 0.78, 300);
   const step = cardW + CARD_GAP;
-  const target = naming?.id ? (settings.presets.find((x) => x.id === naming.id)?.data ?? cur) : cur;
-  const choices = nameChoices(target);
-  const choiceIdx = useMemo(() => choices.map((_, i) => i), [choices.length]);
   const canOverwrite = smart || cur.manualSlots.length > 0;
 
   // 종류를 바꾸면 카드 목록이 바뀌므로 맨 앞으로 돌려 놓고 선택을 비운다.
   useEffect(() => {
     ref.current?.scrollTo({ x: 0, animated: false });
     setSel([]);
-    setNaming(null);
   }, [smart]);
 
   const apply = (pr: Preset) => {
     update(toPatch(pr.data, [DEFAULT_SOUND_ID, ...settings.sounds.map((x) => x.id)]));
     Haptics.selectionAsync().catch(() => {});
   };
-  // 스와이프가 멈춘 카드를 바로 적용한다.
+  // 스와이프가 멈춘 카드(시간대)를 바로 적용한다.
   const settle = (x: number) => {
-    if (selecting || naming || step <= 0) return;
+    if (selecting || step <= 0) return;
     const pr = list[Math.round(x / step)];
     if (pr && !sameData(pr.data, cur)) apply(pr);
   };
   const longPress = (id: string) => {
-    if (selecting || naming) return;
+    if (selecting) return;
     setSel([id]);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
   };
@@ -361,23 +355,15 @@ function PresetCard({ settings, update }: { settings: Settings; update: (p: Part
     update({ presets: removePresets(settings.presets, sel) });
     setSel([]);
   };
-  const openNaming = (id: string | null) => {
-    setNameIdx(0);
-    setNaming({ id });
-  };
-  const commit = () => {
-    const name = choices[nameIdx];
-    if (naming?.id) {
-      update({ presets: renamePreset(settings.presets, naming.id, name) });
-      setSel([]);
-    } else {
-      const next = addPreset(settings.presets, name, cur);
-      if (next) {
-        update({ presets: next });
-        setTimeout(() => ref.current?.scrollTo({ x: step * list.length, animated: true }), 60);
-      }
-    }
-    setNaming(null);
+  // 이름 없이 바로 저장한다. 카드 제목은 시간대이고, 시간대 순서 자리로 들어간다.
+  const addNow = () => {
+    const before = new Set(settings.presets.map((x) => x.id));
+    const next = addPreset(settings.presets, defaultName(cur), cur);
+    if (!next) return;
+    update({ presets: next });
+    const idx = next.filter((x) => x.data.smartOn === smart).findIndex((x) => !before.has(x.id));
+    setTimeout(() => ref.current?.scrollTo({ x: step * Math.max(0, idx), animated: true }), 60);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   };
 
   return (
@@ -425,8 +411,8 @@ function PresetCard({ settings, update }: { settings: Settings; update: (p: Part
                 onLongPress={() => longPress(pr.id)}
                 onPress={() => (selecting ? setSel((x) => toggleId(x, pr.id)) : apply(pr))}
               >
-                <Text style={[s.pcTitle, on && s.pcTitleOn]} numberOfLines={1}>{pr.name}</Text>
-                <Text style={[s.pcSub, on && s.pcSubOn]} numberOfLines={1}>{presetDetail(pr.data)}</Text>
+                <Text style={[s.pcTitle, on && s.pcTitleOn]} numberOfLines={1}>{presetTitle(pr.data)}</Text>
+                <Text style={[s.pcSub, on && s.pcSubOn]} numberOfLines={1}>{presetSub(pr.data)}</Text>
                 {selecting && (
                   <View style={[s.pcheck, picked && s.pcheckOn]}>{picked && <Sym style={s.pcheckMark}>✓</Sym>}</View>
                 )}
@@ -434,42 +420,22 @@ function PresetCard({ settings, update }: { settings: Settings; update: (p: Part
             );
           })}
           {!full && !selecting && (
-            <PressScale depth={0.97} style={[s.pcard, s.pcNew, { width: cardW }]} onPress={() => openNaming(null)}>
-              <Text style={s.pcTitle}>＋ 현재 설정 저장</Text>
+            <PressScale depth={0.97} style={[s.pcard, s.pcNew, { width: cardW }]} disabled={!canOverwrite} onPress={addNow}>
+              <Text style={[s.pcTitle, !canOverwrite && { opacity: 0.35 }]}>＋ 현재 설정 저장</Text>
             </PressScale>
           )}
         </ScrollView>
       )}
       <View style={{ height: 16 }} />
-      {selecting && !naming && (
+      {selecting && (
         <FadeIn>
           <View style={s.selBar}>
             <PressScale style={[s.selBtn, !canOverwrite && { opacity: 0.35 }]} disabled={!canOverwrite} depth={0.94} onPress={overwrite}>
               <Text style={s.selTxt}>지금 설정으로 덮어쓰기 {sel.length}</Text>
             </PressScale>
-            {sel.length === 1 && (
-              <PressScale style={s.selBtn} depth={0.94} onPress={() => openNaming(sel[0])}>
-                <Text style={s.selTxt}>이름</Text>
-              </PressScale>
-            )}
             <PressScale style={s.selBtn} depth={0.94} onPress={remove}>
               <Text style={[s.selTxt, { color: C.bad }]}>삭제 {sel.length}</Text>
             </PressScale>
-          </View>
-        </FadeIn>
-      )}
-      {naming && (
-        <FadeIn>
-          <View style={s.namePick}>
-            <Wheel key={naming.id ?? 'new'} values={choiceIdx} value={nameIdx} width={Math.max(150, w - 104)} format={(i) => choices[i]} onChange={setNameIdx} />
-            <View style={{ gap: 10 }}>
-              <PressScale style={s.nameBtn} depth={0.94} onPress={commit}>
-                <Text style={s.nameBtnTxt}>저장</Text>
-              </PressScale>
-              <PressScale style={s.nameCancel} depth={0.9} onPress={() => setNaming(null)}>
-                <Sym style={s.ptxt}>✕</Sym>
-              </PressScale>
-            </View>
           </View>
         </FadeIn>
       )}
@@ -569,10 +535,6 @@ function MoonHome({ settings, update, onSave, onSound }: {
         <View style={{ flex: 1, marginTop: 10 }} pointerEvents={open ? 'auto' : 'none'}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator={false}>
             <Animated.View style={[s.card, cardIn(0)]}>
-              <PresetCard settings={settings} update={update} />
-            </Animated.View>
-
-            <Animated.View style={[s.card, cardIn(1)]}>
               <Row label="스마트 알람" right={<Toggle on={settings.smartOn} onPress={() => update({ smartOn: !settings.smartOn })} />} />
               {!settings.smartOn && (
                 <FadeIn>
@@ -597,7 +559,7 @@ function MoonHome({ settings, update, onSave, onSound }: {
               )}
             </Animated.View>
 
-            <Animated.View style={[s.card, cardIn(2)]}>
+            <Animated.View style={[s.card, cardIn(1)]}>
               <Text style={s.sec}>{daysSummary(settings.days)}</Text>
               <View style={s.days}>
                 {DAY_LABELS.map((lb, i) => {
@@ -613,7 +575,7 @@ function MoonHome({ settings, update, onSave, onSound }: {
               </View>
             </Animated.View>
 
-            <Animated.View style={[s.card, cardIn(3)]}>
+            <Animated.View style={[s.card, cardIn(2)]}>
               <Row label="알람 소리" onPress={onSound} right={<Text style={s.rowVal}>{soundSummary(settings)}  <Sym>›</Sym></Text>} />
               <View style={s.sep} />
               <Row label="수면 방지" right={<Toggle on={settings.guardOn} onPress={() => update({ guardOn: !settings.guardOn })} />} />
@@ -630,6 +592,10 @@ function MoonHome({ settings, update, onSave, onSound }: {
                   </View>
                 </FadeIn>
               )}
+            </Animated.View>
+
+            <Animated.View style={[s.card, cardIn(3)]}>
+              <PresetCard settings={settings} update={update} />
             </Animated.View>
           </ScrollView>
           <Animated.View style={[s.bar, { opacity: p, transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [70, 0] }) }] }]}>

@@ -1,4 +1,4 @@
-import { snapshot, sameData, defaultName, presetDetail, toPatch, addPreset, removePreset, removePresets, overwritePresets, renamePreset, toggleId, nameChoices, NAME_OPTIONS, MAX_PRESETS } from '../src/presets.ts';
+import { snapshot, sameData, defaultName, presetTitle, presetSub, presetDetail, sortByTime, toPatch, addPreset, removePreset, removePresets, overwritePresets, toggleId, MAX_PRESETS } from '../src/presets.ts';
 import type { Settings } from '../src/storage';
 
 const eq = (a: unknown, b: unknown, msg: string) => {
@@ -60,7 +60,16 @@ const cur2 = snapshot({ ...base, smartHour: 9, days: [6, 0] } as Settings);
 const O = overwritePresets(L, ['1', '2'], cur2);
 eq(O.map((p) => p.data.smartHour), [9, 9, 7], '선택한 것만 덮어씀'); eq(O.map((p) => p.name), ['가', '나', '다'], '이름은 그대로');
 cur2.days.push(3); eq(O[0].data.days, [0, 6], '덮어쓴 뒤 원본을 바꿔도 영향 없음');
-eq(renamePreset(L, '2', ' 운동 ')[1].name, '운동', '이름 바꾸기'); eq(renamePreset(L, '2', '  ')[1].name, '나', '빈 이름은 무시');
-// 이름 선택지: 맨 앞은 자동 이름, 이어서 자주 쓰는 이름
-const ch = nameChoices(d); eq(ch[0], defaultName(d), '첫 선택지는 자동 이름'); eq(ch.length, NAME_OPTIONS.length + 1, '선택지 개수'); eq(new Set(ch).size, ch.length, '선택지 중복 없음');
+// 카드 제목은 시간대, 둘째 줄은 나머지
+eq(presetTitle(snapshot({ ...base, days: [1, 3, 5] } as Settings)), '오전 7시대', '제목: 스마트');
+eq(presetSub(snapshot({ ...base, days: [1, 3, 5] } as Settings)), '월수금 · 수면 방지 · 재알람 3회', '둘째 줄');
+eq(presetTitle(snapshot({ ...base, smartOn: false, manualSlots: [380, 360, 370, 390, 400] } as Settings)), '06:00·06:10·06:20 외 2', '제목: 직접 알람');
+eq(presetTitle(snapshot({ ...base, smartOn: false, manualSlots: [] } as Settings)), '시각 없음', '제목: 시각 없음');
+// 시간대 순서로 정렬된다(스마트: 이른 시간부터, 같은 시간이면 저장 순서)
+const mk = (h: number, days: number[]) => snapshot({ ...base, smartHour: h, days } as Settings);
+let T = addPreset([], 'x', mk(19, []), 1)!; T = addPreset(T, 'x', mk(6, [1]), 2)!; T = addPreset(T, 'x', mk(7, []), 3)!; T = addPreset(T, 'x', mk(7, [2]), 4)!;
+eq(T.map((p) => p.id), ['2', '3', '4', '1'], '시간대 순 정렬');
+eq(sortByTime(T).map((p) => p.id), ['2', '3', '4', '1'], '정렬은 멱등');
+const M = sortByTime([{ id: 'a', name: '', data: { ...mk(0, []), smartOn: false, manualSlots: [400] } }, { id: 'b', name: '', data: { ...mk(0, []), smartOn: false, manualSlots: [360, 500] } }]);
+eq(M.map((p) => p.id), ['b', 'a'], '직접 알람은 가장 이른 시각 기준');
 console.log('OK presets');

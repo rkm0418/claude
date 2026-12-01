@@ -73,16 +73,20 @@ export function defaultName(d: PresetData): string {
   return [time, days].filter(Boolean).join(' · ');
 }
 
-/** 카드 둘째 줄: "오전 7시대 · 월수금 · 수면 방지 · 재알람 3회" */
-export function presetDetail(d: PresetData): string {
-  const parts: string[] = [];
+/** 카드 제목 = 시간대. 스마트: "오전 7시대", 직접 알람: "06:00·06:10 외 2" */
+export function presetTitle(d: PresetData): string {
   if (d.smartOn) {
     const { pm, h12 } = to12(d.smartHour);
-    parts.push(`${pm ? '오후' : '오전'} ${h12}시대`);
-  } else {
-    const labels = asc(d.manualSlots).map(slotLabel);
-    parts.push(labels.length <= 3 ? labels.join('·') : `${labels.slice(0, 3).join('·')} 외 ${labels.length - 3}`);
+    return `${pm ? '오후' : '오전'} ${h12}시대`;
   }
+  const labels = asc(d.manualSlots).map(slotLabel);
+  if (labels.length === 0) return '시각 없음';
+  return labels.length <= 3 ? labels.join('·') : `${labels.slice(0, 3).join('·')} 외 ${labels.length - 3}`;
+}
+
+/** 카드 둘째 줄: "월수금 · 수면 방지 · 재알람 3회" */
+export function presetSub(d: PresetData): string {
+  const parts: string[] = [];
   parts.push(
     d.days.length === 0
       ? '한 번'
@@ -94,6 +98,9 @@ export function presetDetail(d: PresetData): string {
   if (d.reRingOn) parts.push(`재알람 ${d.reRingCount}회`);
   return parts.join(' · ');
 }
+
+/** 한 줄 요약(시간대 + 나머지). */
+export const presetDetail = (d: PresetData) => `${presetTitle(d)} · ${presetSub(d)}`;
 
 /** 프리셋을 설정에 적용할 값. 지워진 소리를 가리키면 기본 알람음으로 바꾼다. */
 export function toPatch(d: PresetData, validSoundIds: string[]): Partial<Settings> {
@@ -113,11 +120,17 @@ export function toPatch(d: PresetData, validSoundIds: string[]): Partial<Setting
   };
 }
 
-/** 새 프리셋을 맨 뒤에 추가한다. 가득 찼으면 null. 이름이 비면 기본 이름을 쓴다. */
+/** 스와이프로 시간대를 훑어 고를 수 있게 이른 시간부터 늘어놓는다(같은 시간이면 저장한 순서). */
+export function sortByTime(list: Preset[]): Preset[] {
+  const key = (d: PresetData) => (d.smartOn ? d.smartHour * 60 : d.manualSlots.length ? Math.min(...d.manualSlots) : 24 * 60);
+  return list.map((p, i) => ({ p, i })).sort((a, b) => key(a.p.data) - key(b.p.data) || a.i - b.i).map((x) => x.p);
+}
+
+/** 새 프리셋을 추가한다(시간대 순으로 정렬). 가득 찼으면 null. 이름이 비면 기본 이름을 쓴다. */
 export function addPreset(list: Preset[], name: string, data: PresetData, now = Date.now()): Preset[] | null {
   if (list.length >= MAX_PRESETS) return null;
   const nm = name.trim() || defaultName(data);
-  return [...list, { id: String(now), name: nm, data }];
+  return sortByTime([...list, { id: String(now), name: nm, data }]);
 }
 
 export const removePreset = (list: Preset[], id: string) => list.filter((p) => p.id !== id);
@@ -130,17 +143,4 @@ export function overwritePresets(list: Preset[], ids: string[], data: PresetData
   return list.map((p) => (ids.includes(p.id) ? { ...p, data: { ...data, manualSlots: [...data.manualSlots], days: [...data.days], randomIds: [...data.randomIds] } } : p));
 }
 
-export function renamePreset(list: Preset[], id: string, name: string): Preset[] {
-  const nm = name.trim();
-  return nm ? list.map((p) => (p.id === id ? { ...p, name: nm } : p)) : list;
-}
-
 export const toggleId = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
-
-// ── 이름은 타이핑하지 않고 스와이프로 고른다 ──
-export const NAME_OPTIONS = ['출근', '등교', '주말', '휴일', '운동', '낮잠', '공부', '여행', '야간'];
-
-/** 맨 앞은 설정으로 만든 자동 이름, 뒤는 자주 쓰는 이름들. */
-export function nameChoices(d: PresetData): string[] {
-  return [defaultName(d), ...NAME_OPTIONS];
-}
