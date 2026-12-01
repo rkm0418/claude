@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { FONT_FILES, Text, TextInput } from './src/ui';
+import { FONT_FILES, Sym, Text, TextInput } from './src/ui';
 import { useNightTracker } from './src/useNightTracker';
 import {
   DEFAULT_SETTINGS,
@@ -52,7 +52,7 @@ import {
 import { DEFAULT_SOUND_ID, pickAlarmSource } from './src/sounds';
 import { SoundPicker } from './src/SoundPicker';
 import { Wheel, ITEM } from './src/Wheel';
-import { MAX_PRESETS, addPreset, defaultName, presetDetail, removePreset, sameData, snapshot, toPatch, type Preset } from './src/presets';
+import { MAX_PRESETS, addPreset, nameChoices, overwritePresets, presetDetail, removePresets, renamePreset, sameData, snapshot, toPatch, toggleId, type Preset } from './src/presets';
 import * as Haptics from 'expo-haptics';
 import { C } from './src/theme';
 import { Float, FadeIn, Halo, PressScale, useFloat, useShake } from './src/motion';
@@ -247,7 +247,7 @@ export default function App() {
         <StatusBar style="light" />
         <View style={s.header}>
           <Pressable onPress={() => setPage('home')} hitSlop={16}>
-            <Text style={s.back}>‹</Text>
+            <Sym style={s.back}>‹</Sym>
           </Pressable>
           <Text style={s.headerTitle}>알람 소리</Text>
           <View style={{ width: 28 }} />
@@ -312,20 +312,28 @@ function soundSummary(st: Settings): string {
 const CARD_GAP = 10;
 
 function PresetCard({ settings, update }: { settings: Settings; update: (p: Partial<Settings>) => void }) {
-  const [editing, setEditing] = useState(false);
-  const [naming, setNaming] = useState<string | null>(null); // null이면 이름 입력이 닫혀 있다
+  const [sel, setSel] = useState<string[]>([]); // 꾹 눌러 고른 프리셋들(여러 개)
+  const [naming, setNaming] = useState<{ id: string | null } | null>(null); // 이름 고르기: id가 null이면 새 프리셋, 아니면 이름 바꾸기
+  const [nameIdx, setNameIdx] = useState(0);
   const [w, setW] = useState(0);
   const ref = useRef<ScrollViewInstance>(null);
   const cur = snapshot(settings);
   const smart = settings.smartOn;
   const list = settings.presets.filter((x) => x.data.smartOn === smart); // 스마트 알람 / 직접 알람으로 나뉜다
+  const selecting = sel.length > 0;
   const full = settings.presets.length >= MAX_PRESETS;
   const cardW = Math.min(w * 0.78, 300);
   const step = cardW + CARD_GAP;
+  const target = naming?.id ? (settings.presets.find((x) => x.id === naming.id)?.data ?? cur) : cur;
+  const choices = nameChoices(target);
+  const choiceIdx = useMemo(() => choices.map((_, i) => i), [choices.length]);
+  const canOverwrite = smart || cur.manualSlots.length > 0;
 
-  // 종류를 바꾸면 카드 목록이 바뀌므로 맨 앞으로 돌려 놓는다.
+  // 종류를 바꾸면 카드 목록이 바뀌므로 맨 앞으로 돌려 놓고 선택을 비운다.
   useEffect(() => {
     ref.current?.scrollTo({ x: 0, animated: false });
+    setSel([]);
+    setNaming(null);
   }, [smart]);
 
   const apply = (pr: Preset) => {
@@ -334,15 +342,40 @@ function PresetCard({ settings, update }: { settings: Settings; update: (p: Part
   };
   // 스와이프가 멈춘 카드를 바로 적용한다.
   const settle = (x: number) => {
-    if (editing || step <= 0) return;
+    if (selecting || naming || step <= 0) return;
     const pr = list[Math.round(x / step)];
     if (pr && !sameData(pr.data, cur)) apply(pr);
   };
+  const longPress = (id: string) => {
+    if (selecting || naming) return;
+    setSel([id]);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+  };
+  const overwrite = () => {
+    if (!canOverwrite) return;
+    update({ presets: overwritePresets(settings.presets, sel, cur) });
+    setSel([]);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+  const remove = () => {
+    update({ presets: removePresets(settings.presets, sel) });
+    setSel([]);
+  };
+  const openNaming = (id: string | null) => {
+    setNameIdx(0);
+    setNaming({ id });
+  };
   const commit = () => {
-    const next = addPreset(settings.presets, naming ?? '', cur);
-    if (next) {
-      update({ presets: next });
-      setTimeout(() => ref.current?.scrollTo({ x: step * list.length, animated: true }), 60);
+    const name = choices[nameIdx];
+    if (naming?.id) {
+      update({ presets: renamePreset(settings.presets, naming.id, name) });
+      setSel([]);
+    } else {
+      const next = addPreset(settings.presets, name, cur);
+      if (next) {
+        update({ presets: next });
+        setTimeout(() => ref.current?.scrollTo({ x: step * list.length, animated: true }), 60);
+      }
     }
     setNaming(null);
   };
@@ -357,9 +390,9 @@ function PresetCard({ settings, update }: { settings: Settings; update: (p: Part
             </PressScale>
           ))}
         </View>
-        {list.length > 0 && (
-          <Pressable hitSlop={12} onPress={() => setEditing(!editing)}>
-            <Text style={s.editTxt}>{editing ? '완료' : '편집'}</Text>
+        {selecting && (
+          <Pressable hitSlop={12} onPress={() => setSel([])}>
+            <Text style={s.editTxt}>완료</Text>
           </Pressable>
         )}
       </View>
@@ -381,49 +414,62 @@ function PresetCard({ settings, update }: { settings: Settings; update: (p: Part
           }}
         >
           {list.map((pr) => {
-            const on = !editing && sameData(pr.data, cur);
+            const picked = sel.includes(pr.id);
+            const on = selecting ? picked : sameData(pr.data, cur);
             return (
               <PressScale
                 key={pr.id}
                 depth={0.97}
                 style={[s.pcard, { width: cardW }, on && s.pcardOn]}
-                onPress={() => (editing ? update({ presets: removePreset(settings.presets, pr.id) }) : apply(pr))}
+                delayLongPress={380}
+                onLongPress={() => longPress(pr.id)}
+                onPress={() => (selecting ? setSel((x) => toggleId(x, pr.id)) : apply(pr))}
               >
                 <Text style={[s.pcTitle, on && s.pcTitleOn]} numberOfLines={1}>{pr.name}</Text>
                 <Text style={[s.pcSub, on && s.pcSubOn]} numberOfLines={1}>{presetDetail(pr.data)}</Text>
-                {editing && <Text style={s.pdelCorner}>✕</Text>}
+                {selecting && (
+                  <View style={[s.pcheck, picked && s.pcheckOn]}>{picked && <Sym style={s.pcheckMark}>✓</Sym>}</View>
+                )}
               </PressScale>
             );
           })}
-          {!full && !editing && (
-            <PressScale depth={0.97} style={[s.pcard, s.pcNew, { width: cardW }]} onPress={() => setNaming(defaultName(cur))}>
+          {!full && !selecting && (
+            <PressScale depth={0.97} style={[s.pcard, s.pcNew, { width: cardW }]} onPress={() => openNaming(null)}>
               <Text style={s.pcTitle}>＋ 현재 설정 저장</Text>
             </PressScale>
           )}
         </ScrollView>
       )}
       <View style={{ height: 16 }} />
-      {naming !== null && (
+      {selecting && !naming && (
         <FadeIn>
-          <View style={s.nameRow}>
-            <TextInput
-              style={s.nameInput}
-              value={naming}
-              onChangeText={setNaming}
-              maxLength={14}
-              autoFocus
-              selectTextOnFocus
-              placeholder="이름"
-              placeholderTextColor="#666"
-              returnKeyType="done"
-              onSubmitEditing={commit}
-            />
-            <PressScale style={s.nameBtn} depth={0.94} onPress={commit}>
-              <Text style={s.nameBtnTxt}>저장</Text>
+          <View style={s.selBar}>
+            <PressScale style={[s.selBtn, !canOverwrite && { opacity: 0.35 }]} disabled={!canOverwrite} depth={0.94} onPress={overwrite}>
+              <Text style={s.selTxt}>지금 설정으로 덮어쓰기 {sel.length}</Text>
             </PressScale>
-            <PressScale style={s.nameCancel} depth={0.9} onPress={() => setNaming(null)}>
-              <Text style={s.ptxt}>✕</Text>
+            {sel.length === 1 && (
+              <PressScale style={s.selBtn} depth={0.94} onPress={() => openNaming(sel[0])}>
+                <Text style={s.selTxt}>이름</Text>
+              </PressScale>
+            )}
+            <PressScale style={s.selBtn} depth={0.94} onPress={remove}>
+              <Text style={[s.selTxt, { color: C.bad }]}>삭제 {sel.length}</Text>
             </PressScale>
+          </View>
+        </FadeIn>
+      )}
+      {naming && (
+        <FadeIn>
+          <View style={s.namePick}>
+            <Wheel key={naming.id ?? 'new'} values={choiceIdx} value={nameIdx} width={Math.max(150, w - 104)} format={(i) => choices[i]} onChange={setNameIdx} />
+            <View style={{ gap: 10 }}>
+              <PressScale style={s.nameBtn} depth={0.94} onPress={commit}>
+                <Text style={s.nameBtnTxt}>저장</Text>
+              </PressScale>
+              <PressScale style={s.nameCancel} depth={0.9} onPress={() => setNaming(null)}>
+                <Sym style={s.ptxt}>✕</Sym>
+              </PressScale>
+            </View>
           </View>
         </FadeIn>
       )}
@@ -490,7 +536,7 @@ function MoonHome({ settings, update, onSave, onSound }: {
         <Animated.View style={{ opacity: p }}><Text style={s.title}>기상 시간</Text></Animated.View>
         {open && (
           <Pressable style={s.close} onPress={() => setOpen(false)} hitSlop={16}>
-            <Text style={s.closeTxt}>✕</Text>
+            <Sym style={s.closeTxt}>✕</Sym>
           </Pressable>
         )}
 
@@ -530,6 +576,13 @@ function MoonHome({ settings, update, onSave, onSound }: {
               <Row label="스마트 알람" right={<Toggle on={settings.smartOn} onPress={() => update({ smartOn: !settings.smartOn })} />} />
               {!settings.smartOn && (
                 <FadeIn>
+                  {settings.manualSlots.length > 0 && (
+                    <View style={s.clearRow}>
+                      <PressScale depth={0.94} style={s.clearBtn} onPress={() => update({ manualSlots: [] })}>
+                        <Text style={s.clearTxt}>모두 해제 {settings.manualSlots.length}</Text>
+                      </PressScale>
+                    </View>
+                  )}
                   <View style={s.grid}>
                     {slots.map((m) => {
                       const on = settings.manualSlots.includes(m);
@@ -561,7 +614,7 @@ function MoonHome({ settings, update, onSave, onSound }: {
             </Animated.View>
 
             <Animated.View style={[s.card, cardIn(3)]}>
-              <Row label="알람 소리" onPress={onSound} right={<Text style={s.rowVal}>{soundSummary(settings)}  ›</Text>} />
+              <Row label="알람 소리" onPress={onSound} right={<Text style={s.rowVal}>{soundSummary(settings)}  <Sym>›</Sym></Text>} />
               <View style={s.sep} />
               <Row label="수면 방지" right={<Toggle on={settings.guardOn} onPress={() => update({ guardOn: !settings.guardOn })} />} />
               <View style={s.sep} />
@@ -570,7 +623,7 @@ function MoonHome({ settings, update, onSave, onSound }: {
                 <FadeIn>
                   <View style={[s.rowItem, { paddingTop: 0, justifyContent: 'flex-end' }]}>
                     <View style={s.mini}>
-                      <PressScale depth={0.8} hitSlop={8} onPress={() => update({ reRingCount: Math.max(1, settings.reRingCount - 1) })}><Text style={s.miniBtn}>−</Text></PressScale>
+                      <PressScale depth={0.8} hitSlop={8} onPress={() => update({ reRingCount: Math.max(1, settings.reRingCount - 1) })}><Sym style={s.miniBtn}>−</Sym></PressScale>
                       <Text style={s.miniVal}>{settings.reRingCount}회</Text>
                       <PressScale depth={0.8} hitSlop={8} onPress={() => update({ reRingCount: Math.min(5, settings.reRingCount + 1) })}><Text style={s.miniBtn}>＋</Text></PressScale>
                     </View>
@@ -767,7 +820,13 @@ const s = StyleSheet.create({
   pcSub: { color: C.sub, fontSize: 13, marginTop: 6 },
   pcSubOn: { color: '#48484a' },
   pcNew: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#555', borderStyle: 'dashed', alignItems: 'center' },
-  pdelCorner: { position: 'absolute', right: 14, top: 10, color: C.bad, fontSize: 14 },
+  pcheck: { position: 'absolute', right: 14, top: 12, width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#8e8e93', alignItems: 'center', justifyContent: 'center' },
+  pcheckOn: { backgroundColor: '#000', borderColor: '#000' },
+  pcheckMark: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  selBar: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 16 },
+  selBtn: { paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: '#2c2c2e', justifyContent: 'center' },
+  selTxt: { color: '#fff', fontSize: 14 },
+  namePick: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 12 },
   editTxt: { color: C.sub, fontSize: 14 },
   presetRow: { gap: 8, paddingBottom: 16, paddingRight: 8 },
   pchip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 38, borderRadius: 19, backgroundColor: '#2c2c2e' },
@@ -792,6 +851,9 @@ const s = StyleSheet.create({
   barTxt: { color: '#fff', fontSize: 17 },
   barDiv: { width: StyleSheet.hairlineWidth, height: 22, backgroundColor: '#555' },
   code: { color: C.text, fontSize: 30, fontWeight: '700', textAlign: 'center', marginVertical: 14, letterSpacing: 3, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', userSelect: 'none' },
+  clearRow: { alignItems: 'flex-end', paddingBottom: 10 },
+  clearBtn: { paddingHorizontal: 14, height: 34, borderRadius: 17, backgroundColor: '#2c2c2e', justifyContent: 'center' },
+  clearTxt: { color: C.bad, fontSize: 14 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 16 },
   chip: { width: '18.6%', paddingVertical: 9, borderRadius: 10, backgroundColor: '#2c2c2e', alignItems: 'center' },
   chipOn: { backgroundColor: '#fff' },

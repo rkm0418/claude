@@ -121,3 +121,26 @@ export function addPreset(list: Preset[], name: string, data: PresetData, now = 
 }
 
 export const removePreset = (list: Preset[], id: string) => list.filter((p) => p.id !== id);
+
+// ── 여러 개를 한꺼번에 고쳐 쓰기(꾹 눌러 선택) ──
+export const removePresets = (list: Preset[], ids: string[]) => list.filter((p) => !ids.includes(p.id));
+
+/** 고른 프리셋들의 내용을 지금 설정으로 덮어쓴다(이름은 그대로). */
+export function overwritePresets(list: Preset[], ids: string[], data: PresetData): Preset[] {
+  return list.map((p) => (ids.includes(p.id) ? { ...p, data: { ...data, manualSlots: [...data.manualSlots], days: [...data.days], randomIds: [...data.randomIds] } } : p));
+}
+
+export function renamePreset(list: Preset[], id: string, name: string): Preset[] {
+  const nm = name.trim();
+  return nm ? list.map((p) => (p.id === id ? { ...p, name: nm } : p)) : list;
+}
+
+export const toggleId = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+
+// ── 이름은 타이핑하지 않고 스와이프로 고른다 ──
+export const NAME_OPTIONS = ['출근', '등교', '주말', '휴일', '운동', '낮잠', '공부', '여행', '야간'];
+
+/** 맨 앞은 설정으로 만든 자동 이름, 뒤는 자주 쓰는 이름들. */
+export function nameChoices(d: PresetData): string[] {
+  return [defaultName(d), ...NAME_OPTIONS];
+}

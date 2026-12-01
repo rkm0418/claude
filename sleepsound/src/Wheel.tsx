@@ -112,7 +112,7 @@ export function Wheel({ values, value, onChange, format, width = 76, loop = fals
                 },
               ]}
             >
-              <Text style={s.num}>{fmt(v)}</Text>
+              <Text style={s.num} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{fmt(v)}</Text>
             </Animated.View>
           );
         })}

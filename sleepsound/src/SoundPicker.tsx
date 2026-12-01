@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Text } from './ui';
+import { Sym, Text } from './ui';
 import { createAudioPlayer } from 'expo-audio';
 import type { Settings } from './storage';
 import {
@@ -97,7 +97,7 @@ export function SoundPicker({ settings, update }: { settings: Settings; update: 
           <View key={item.id} style={s.soundRow}>
             <Pressable style={s.soundMain} onPress={() => (isRandom ? toggleRandom(item.id) : update({ fixedId: item.id }))}>
               <View style={[isRandom ? s.check : s.radio, selected && s.selOn]}>
-                {selected && <Text style={s.checkMark}>{isRandom ? '✓' : '●'}</Text>}
+                {selected && <Sym style={s.checkMark}>{isRandom ? '✓' : '●'}</Sym>}
               </View>
               <Text style={s.soundName} numberOfLines={1}>{item.name}</Text>
             </Pressable>
@@ -106,7 +106,7 @@ export function SoundPicker({ settings, update }: { settings: Settings; update: 
             </Pressable>
             {item.id !== DEFAULT_SOUND_ID && (
               <Pressable style={s.iconBtn} onPress={() => remove(item)}>
-                <Text style={[s.iconTxt, { color: C.bad }]}>✕</Text>
+                <Sym style={[s.iconTxt, { color: C.bad }]}>✕</Sym>
               </Pressable>
             )}
           </View>

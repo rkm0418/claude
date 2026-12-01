@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Platform,
   StyleSheet,
   Text as RNText,
   TextInput as RNTextInput,
@@ -29,8 +30,15 @@ function withFont(style: TextProps['style']) {
   return [flat, { fontFamily: familyFor(flat.fontWeight), fontWeight: 'normal' as const }];
 }
 
+// 한글은 글자 중간이 아니라 단어 단위로 줄바꿈한다(iOS 기본값은 글자마다 끊는다).
 export function Text({ style, ...rest }: TextProps) {
-  return <RNText {...rest} style={withFont(style)} />;
+  return <RNText lineBreakStrategyIOS="hangul-word" {...rest} style={withFont(style)} />;
+}
+
+// Gmarket Sans에 없는 기호(✕ ‹ › − ✓)는 시스템 글꼴로 그려서 네모 칸으로 깨지지 않게 한다.
+const SYSTEM_FONT = Platform.select({ ios: 'System', android: 'sans-serif', default: undefined });
+export function Sym({ style, ...rest }: TextProps) {
+  return <RNText {...rest} style={[style, { fontFamily: SYSTEM_FONT, fontWeight: 'normal' }]} />;
 }
 
 export function TextInput({ style, ...rest }: TextInputProps) {

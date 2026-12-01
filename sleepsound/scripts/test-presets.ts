@@ -1,4 +1,4 @@
-import { snapshot, sameData, defaultName, presetDetail, toPatch, addPreset, removePreset, MAX_PRESETS } from '../src/presets.ts';
+import { snapshot, sameData, defaultName, presetDetail, toPatch, addPreset, removePreset, removePresets, overwritePresets, renamePreset, toggleId, nameChoices, NAME_OPTIONS, MAX_PRESETS } from '../src/presets.ts';
 import type { Settings } from '../src/storage';
 
 const eq = (a: unknown, b: unknown, msg: string) => {
@@ -51,4 +51,16 @@ eq(removePreset(list, '1').map((p) => p.id), ['2'], '삭제');
 let full: ReturnType<typeof addPreset> = [];
 for (let i = 0; i < MAX_PRESETS; i++) full = addPreset(full!, 'p' + i, d, i)!;
 eq(addPreset(full!, 'x', d, 99), null, '가득 차면 null');
+// 여러 개 선택·수정
+eq(toggleId(['a'], 'b'), ['a', 'b'], '선택 추가'); eq(toggleId(['a', 'b'], 'a'), ['b'], '선택 해제');
+let L = addPreset([], '가', d, 1)!; L = addPreset(L, '나', d, 2)!; L = addPreset(L, '다', d, 3)!;
+eq(removePresets(L, ['1', '3']).map((p) => p.name), ['나'], '여러 개 삭제');
+eq(removePresets(L, []).length, 3, '아무것도 안 고르면 그대로');
+const cur2 = snapshot({ ...base, smartHour: 9, days: [6, 0] } as Settings);
+const O = overwritePresets(L, ['1', '2'], cur2);
+eq(O.map((p) => p.data.smartHour), [9, 9, 7], '선택한 것만 덮어씀'); eq(O.map((p) => p.name), ['가', '나', '다'], '이름은 그대로');
+cur2.days.push(3); eq(O[0].data.days, [0, 6], '덮어쓴 뒤 원본을 바꿔도 영향 없음');
+eq(renamePreset(L, '2', ' 운동 ')[1].name, '운동', '이름 바꾸기'); eq(renamePreset(L, '2', '  ')[1].name, '나', '빈 이름은 무시');
+// 이름 선택지: 맨 앞은 자동 이름, 이어서 자주 쓰는 이름
+const ch = nameChoices(d); eq(ch[0], defaultName(d), '첫 선택지는 자동 이름'); eq(ch.length, NAME_OPTIONS.length + 1, '선택지 개수'); eq(new Set(ch).size, ch.length, '선택지 중복 없음');
 console.log('OK presets');
