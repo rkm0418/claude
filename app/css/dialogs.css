@@ -58,3 +58,5 @@ select[hidden]{display:none}
 .note-list{-webkit-touch-callout:none}
 .sel-count{font:700 .95em "Gmarket",sans-serif;margin-right:auto}
 .export-bar.hide{display:none}
+.sel-cat{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.sel-cat.hide{display:none}

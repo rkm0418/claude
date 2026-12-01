@@ -5,7 +5,7 @@ import { fillRich, fixNl } from "./rich.js";
 import { exportPdf } from "./pdf.js";
 import { CATS } from "./cats.js";
 import { swipeSelect } from "./picker.js";
-import { categoryBar } from "./catbar.js";
+import { categoryBar, CAT_SHORT } from "./catbar.js";
 import { exportBackup, readBackup, importBackup } from "./backup.js";
 
 
@@ -158,7 +158,7 @@ function paintSel() {
   const list = $("noteList");
   list.classList.toggle("sel-mode", selMode());
   list.querySelectorAll(".nc").forEach(c => c.classList.toggle("sel", sel.has(c.dataset.id)));
-  $("selBar").classList.toggle("hide", !selMode()); $("exportBar").classList.toggle("hide", selMode()); $("backupBar").classList.toggle("hide", selMode());
+  $("selBar").classList.toggle("hide", !selMode()); $("exportBar").classList.toggle("hide", selMode()); $("backupBar").classList.toggle("hide", selMode()); $("selCatRow").classList.toggle("hide", !selMode());
   $("selCount").textContent = sel.size + "개 선택";
 }
 function toggleSel(id, on) { if (on ?? !sel.has(id)) sel.add(id); else sel.delete(id); paintSel() }
@@ -214,6 +214,14 @@ function initSelection() {
     e.preventDefault(); e.stopPropagation(); toggleSel(c.dataset.id);
   }, true);
   $("selCancel").onclick = () => { sel.clear(); paintSel() };
+  // 꾹 눌러 고른 문제들의 분류(난이도)를 한꺼번에 바꿈
+  const mover = categoryBar({ onChange: async cat => {
+    const ids = [...sel]; if (!ids.length) return;
+    for (const id of ids) { const n = await notes.get(id); if (n) { n.cat = cat; await notes.put(n) } }
+    curCat = cat; catbar.select(cat); sel.clear(); mover.select(null);
+    await renderNotes(); $("pdfMsg").textContent = `${ids.length}개를 '${CAT_SHORT[cat]}'(으)로 옮겼어요.`;
+  } });
+  $("selCat").appendChild(mover.el);
   $("selDel").onclick = async () => {
     const n = sel.size;
     if (!n || !(await confirmBox({ title: "진짜 삭제할까요?", msg: `선택한 ${n}개를 삭제하면 되돌릴 수 없어요.` }))) return;
