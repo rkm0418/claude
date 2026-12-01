@@ -54,7 +54,7 @@ import { Wheel, ITEM } from './src/Wheel';
 import { MAX_PRESETS, addPreset, defaultName, removePreset, sameData, snapshot, toPatch } from './src/presets';
 import * as Haptics from 'expo-haptics';
 import { C } from './src/theme';
-import { Breathe, FadeIn, Halo, PressScale, useLoop, useShake } from './src/motion';
+import { Float, FadeIn, Halo, PressScale, useFloat, useShake } from './src/motion';
 
 const MOON = require('./assets/moon.png');
 // 휠에 넘기는 값은 모듈 상수로 둔다(렌더마다 새 배열이면 휠 모션을 매번 다시 만든다).
@@ -393,7 +393,7 @@ function MoonHome({ settings, update, onSave, onSound }: {
   const [open, setOpen] = useState(false);
   const p = useRef(new Animated.Value(0)).current; // 0: 달만 보임, 1: 설정 화면
   const ty = useRef(new Animated.Value(0)).current;
-  const breath = useLoop(3200);
+  const float = useFloat(8, 5200, 7400);
   const [areaH, setAreaH] = useState(0);
   const [slotY, setSlotY] = useState(0);
   const dy = areaH > 0 ? areaH / 2 - (slotY + D / 2) : 0; // 달을 화면 가운데로 옮기는 거리
@@ -419,7 +419,7 @@ function MoonHome({ settings, update, onSave, onSound }: {
 
   const moonOpacity = p.interpolate({ inputRange: [0, 1], outputRange: [1, 0.28], extrapolate: 'clamp' });
   const scale = p.interpolate({ inputRange: [0, 1], outputRange: [1.18, 1] });
-  const breathScale = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
+  const floatAmp = p.interpolate({ inputRange: [0, 1], outputRange: [1, 0], extrapolate: 'clamp' }); // 설정이 열리면 가만히 있는다
   const closedOnly = p.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: 'clamp' });
   const introY = intro.interpolate({ inputRange: [0, 1], outputRange: [40, 0] });
   const cardIn = (i: number) => ({
@@ -447,12 +447,12 @@ function MoonHome({ settings, update, onSave, onSound }: {
         )}
 
         <View style={{ height: D, marginTop: 12 }} onLayout={(e) => setSlotY(e.nativeEvent.layout.y)}>
-          <Animated.View style={{ width: D, height: D, alignSelf: 'center', opacity: intro, transform: [{ translateY: ty }, { translateY: introY }, { scale }] }}>
+          <Animated.View style={{ width: D, height: D, alignSelf: 'center', opacity: intro, transform: [{ translateY: ty }, { translateY: introY }, { translateY: Animated.multiply(float.y, floatAmp) }, { translateX: Animated.multiply(float.x, floatAmp) }, { scale }] }}>
             <Animated.View pointerEvents="none" style={{ position: 'absolute', opacity: closedOnly }}>
               <Halo size={D} rings={2} period={4200} strength={0.22} />
             </Animated.View>
             <Pressable onPress={() => !open && setOpen(true)} style={[s.circle, { width: D, height: D, borderRadius: D / 2 }]} accessibilityLabel="달, 눌러서 알람 설정">
-              <Animated.Image source={MOON} style={[StyleSheet.absoluteFill, { opacity: moonOpacity, transform: [{ scale: breathScale }] }]} resizeMode="cover" />
+              <Animated.Image source={MOON} style={[StyleSheet.absoluteFill, { opacity: moonOpacity }]} resizeMode="cover" />
               <Animated.View pointerEvents="none" style={[s.ring, { borderRadius: D / 2, opacity: p }]} />
               <Animated.View style={[s.wheels, { opacity: p }]} pointerEvents={open ? 'auto' : 'none'}>
                 {settings.smartOn ? (
@@ -566,20 +566,20 @@ function HoldMoon({ size, onDone, children }: { size: number; onDone: () => void
   const box = size + 20 + 52;
   return (
     <FadeIn style={{ alignItems: 'center' }}>
+      <Float amp={7} periodY={5200} periodX={7400}>
       <View style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
         <Halo size={size + 20} rings={2} period={4200} />
         <Pressable onPressIn={start} onPressOut={end} accessibilityLabel="달을 길게 누르면 취소">
           <Animated.View style={{ transform: [{ scale: press }] }}>
-            <Breathe amp={0.04} dur={3200}>
-              <View style={s.glowOuter}>
-                <View style={[s.glowInner, { width: size + 20, height: size + 20, borderRadius: (size + 20) / 2 }]}>
-                  <Image source={MOON} style={{ width: size, height: size }} />
-                </View>
+            <View style={s.glowOuter}>
+              <View style={[s.glowInner, { width: size + 20, height: size + 20, borderRadius: (size + 20) / 2 }]}>
+                <Image source={MOON} style={{ width: size, height: size }} />
               </View>
-            </Breathe>
+            </View>
           </Animated.View>
         </Pressable>
       </View>
+      </Float>
       {children}
       <Animated.View style={[s.holdBar, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
     </FadeIn>
@@ -643,16 +643,16 @@ function AlarmScreen({ guard, again, onStop }: { guard: boolean; again: boolean;
       <StatusBar style="light" />
       <KeyboardAvoidingView style={[s.root, s.center]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <FadeIn style={{ alignItems: 'center', width: '100%' }}>
-          <View style={{ width: 280, height: 280, alignItems: 'center', justifyContent: 'center' }}>
-            <Halo size={210} rings={3} period={2200} strength={0.4} />
-            <Breathe amp={0.06} dur={900}>
+          <Float amp={11} periodY={2600} periodX={3700}>
+            <View style={{ width: 280, height: 280, alignItems: 'center', justifyContent: 'center' }}>
+              <Halo size={210} rings={3} period={2200} strength={0.4} />
               <View style={s.glowOuter}>
                 <View style={[s.glowInner, { width: 190, height: 190, borderRadius: 95 }]}>
                   <Image source={MOON} style={{ width: 170, height: 170 }} />
                 </View>
               </View>
-            </Breathe>
-          </View>
+            </View>
+          </Float>
           <Text style={s.alarmTime}>{clock(now)}</Text>
           {again && <Text style={s.alarmSub}>다시 울림</Text>}
           {guard && (

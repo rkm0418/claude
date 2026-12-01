@@ -1,26 +1,27 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 
-/** 0↔1을 오가며 계속 반복하는 값(숨 쉬는 모션용). */
-export function useLoop(duration: number) {
-  const v = useRef(new Animated.Value(0)).current;
+// 사인 곡선을 33점으로 근사해 둔다(끊김 없이 이어지는 둥둥 뜨는 움직임용).
+const PHASE = Array.from({ length: 33 }, (_, i) => i / 32);
+
+function useSine(period: number, amp: number, phase = 0) {
+  const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const a = Animated.loop(
-      Animated.sequence([
-        Animated.timing(v, { toValue: 1, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(v, { toValue: 0, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
+    const a = Animated.loop(Animated.timing(t, { toValue: 1, duration: period, easing: Easing.linear, useNativeDriver: true }));
     a.start();
     return () => a.stop();
-  }, []);
-  return v;
+  }, [period]);
+  return t.interpolate({ inputRange: PHASE, outputRange: PHASE.map((p) => Math.sin(2 * Math.PI * (p + phase)) * amp) });
 }
 
-/** 천천히 커졌다 작아지는 숨 쉬기. */
-export function Breathe({ children, amp = 0.035, dur = 3000 }: { children: React.ReactNode; amp?: number; dur?: number }) {
-  const v = useLoop(dur);
-  return <Animated.View style={{ transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1 + amp] }) }] }}>{children}</Animated.View>;
+/** 위아래·좌우가 서로 다른 느린 주기로 흔들려서 공중에 떠 있는 느낌을 준다. 크기는 변하지 않는다. */
+export function useFloat(amp = 7, periodY = 5200, periodX = 7400) {
+  return { y: useSine(periodY, amp), x: useSine(periodX, amp * 0.55, 0.25) };
+}
+
+export function Float({ children, amp = 7, periodY = 5200, periodX = 7400 }: { children: React.ReactNode; amp?: number; periodY?: number; periodX?: number }) {
+  const f = useFloat(amp, periodY, periodX);
+  return <Animated.View style={{ transform: [{ translateY: f.y }, { translateX: f.x }] }}>{children}</Animated.View>;
 }
 
 /** 달 뒤로 번져 나가며 사라지는 빛 고리. size는 달 지름. */
