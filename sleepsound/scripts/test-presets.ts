@@ -1,0 +1,49 @@
+import { snapshot, sameData, defaultName, toPatch, addPreset, removePreset, MAX_PRESETS } from '../src/presets.ts';
+import type { Settings } from '../src/storage';
+
+const eq = (a: unknown, b: unknown, msg: string) => {
+  if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg}: ${JSON.stringify(a)} !== ${JSON.stringify(b)}`);
+};
+const base = {
+  smartOn: true, smartHour: 7, manualSlots: [370, 360], days: [5, 1, 3], guardOn: true, reRingOn: true, reRingCount: 3,
+  soundMode: 'random', fixedId: 'default', randomIds: ['b', 'default', 'a'], sounds: [], armedOn: false, presets: [],
+} as unknown as Settings;
+
+// 스냅샷은 복사본이고 정렬돼 있다
+const d = snapshot(base);
+eq(d.days, [1, 3, 5], '요일 정렬'); eq(d.manualSlots, [360, 370], '시각 정렬'); eq(d.randomIds, ['a', 'b', 'default'], '소리 정렬');
+base.days.push(6); eq(d.days, [1, 3, 5], '원본을 바꿔도 스냅샷은 그대로'); base.days.pop();
+
+// 같은 설정 판별: 쓰지 않는 쪽은 무시
+eq(sameData(snapshot(base), snapshot({ ...base, days: [5, 3, 1] } as Settings)), true, '요일 순서만 달라도 같은 설정');
+eq(sameData(snapshot(base), snapshot({ ...base, days: [1, 3, 5, 6] } as Settings)), false, '요일이 다르면 다른 설정');
+eq(sameData(d, snapshot({ ...base, manualSlots: [400] } as Settings)), true, '스마트일 때 10분 단위 시각은 무시');
+eq(sameData(d, snapshot({ ...base, smartHour: 8 } as Settings)), false, '시간이 다르면 다름');
+eq(sameData(d, snapshot({ ...base, guardOn: false } as Settings)), false, '수면 방지가 다르면 다름');
+eq(sameData(d, snapshot({ ...base, reRingOn: false } as Settings)), false, '다시 울리기가 다르면 다름');
+eq(sameData(snapshot({ ...base, reRingOn: false, reRingCount: 2 } as Settings), snapshot({ ...base, reRingOn: false, reRingCount: 5 } as Settings)), true, '꺼져 있으면 횟수는 무시');
+eq(sameData(snapshot({ ...base, soundMode: 'fixed', fixedId: 'a', randomIds: ['x'] } as Settings), snapshot({ ...base, soundMode: 'fixed', fixedId: 'a', randomIds: ['y'] } as Settings)), true, '고정 모드에서는 랜덤 후보 무시');
+
+// 기본 이름
+eq(defaultName(snapshot({ ...base, days: [1, 3, 5] } as Settings)), '오전 7시 · 월수금', '이름: 스마트');
+eq(defaultName(snapshot({ ...base, smartHour: 19, days: [0, 1, 2, 3, 4, 5, 6] } as Settings)), '오후 7시 · 매일', '이름: 매일');
+eq(defaultName(snapshot({ ...base, smartOn: false, manualSlots: [360], days: [] } as Settings)), '06:00', '이름: 일반 1개');
+eq(defaultName(snapshot({ ...base, smartOn: false, manualSlots: [360, 370, 380], days: [6, 0] } as Settings)), '3개 알람 · 토일', '이름: 일반 여러 개');
+eq(defaultName(snapshot({ ...base, smartHour: 0, days: [] } as Settings)), '오전 12시', '이름: 0시는 12시');
+
+// 적용: 지워진 소리는 기본 알람음으로
+const patch = toPatch(snapshot(base), ['default', 'a']);
+eq(patch.randomIds, ['a', 'default'], '지워진 소리 제외'); eq(patch.fixedId, 'default', '고정 소리');
+eq(toPatch({ ...d, soundMode: 'fixed', fixedId: 'gone', randomIds: ['gone'] }, ['default']).fixedId, 'default', '없는 소리는 기본음');
+eq(toPatch({ ...d, randomIds: ['gone'] }, ['default']).randomIds, ['default'], '후보가 모두 없으면 기본음');
+eq(toPatch(d, ['default', 'a', 'b']).smartHour, 7, '시간 적용');
+
+// 추가/삭제/한도
+let list = addPreset([], '  ', d, 1)!;
+eq(list[0].name, '오전 7시 · 월수금', '빈 이름은 기본 이름'); eq(list[0].id, '1', 'id');
+list = addPreset(list, '출근', d, 2)!; eq(list.map((p) => p.name), ['오전 7시 · 월수금', '출근'], '순서');
+eq(removePreset(list, '1').map((p) => p.id), ['2'], '삭제');
+let full: ReturnType<typeof addPreset> = [];
+for (let i = 0; i < MAX_PRESETS; i++) full = addPreset(full!, 'p' + i, d, i)!;
+eq(addPreset(full!, 'x', d, 99), null, '가득 차면 null');
+console.log('OK presets');

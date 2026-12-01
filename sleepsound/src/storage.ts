@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEFAULT_SOUND_SETTINGS, SoundSettings } from './sounds';
+import type { Preset } from './presets';
 
 const SETTINGS_KEY = 'settings.v3';
 
@@ -11,6 +12,7 @@ export interface Settings extends SoundSettings {
   guardOn: boolean; // 수면 방지: 울릴 때마다 나오는 무작위 10자리 코드를 입력해야 알람이 꺼진다
   reRingOn: boolean; // 끈 뒤 10분 간격으로 다시 울린다
   reRingCount: number; // 다시 울리는 횟수
+  presets: Preset[]; // 저장해 둔 알람 프리셋
   armedOn: boolean; // 알람이 켜져 있는 상태(앱을 다시 열어도 이어서 대기)
 }
 
@@ -23,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reRingOn: false,
   reRingCount: 3,
   armedOn: false,
+  presets: [],
   ...DEFAULT_SOUND_SETTINGS,
 };
 

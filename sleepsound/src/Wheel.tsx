@@ -25,15 +25,37 @@ export function Wheel({ values, value, onChange, format, width = 76, loop = fals
   const valueAtIdx = (i: number) => values[i % N];
 
   const scrollY = useRef(new Animated.Value(indexOf(value) * ITEM)).current;
+  const curY = useRef(indexOf(value) * ITEM);
+  const committed = useRef(value); // 마지막으로 사용자가 멈춘(또는 맞춰진) 값
   const ref = useRef<{ scrollTo: (o: { y: number; animated: boolean }) => void } | null>(null);
 
   useEffect(() => {
+    const id = scrollY.addListener(({ value: y }) => {
+      curY.current = y;
+    });
     const t = setTimeout(() => ref.current?.scrollTo({ y: indexOf(value) * ITEM, animated: false }), 0);
-    return () => clearTimeout(t);
+    return () => {
+      scrollY.removeListener(id);
+      clearTimeout(t);
+    };
   }, []);
+
+  // 프리셋 적용처럼 바깥에서 값이 바뀌면 드럼이 돌아서 그 값으로 간다(loop는 가까운 쪽으로).
+  useEffect(() => {
+    if (value === committed.current) return;
+    committed.current = value;
+    const pos = Math.max(0, values.indexOf(value));
+    let target = pos;
+    if (loop) {
+      const cycle = Math.round((curY.current / ITEM - pos) / N);
+      target = Math.max(0, Math.min(list.length - 1, cycle * N + pos));
+    }
+    ref.current?.scrollTo({ y: target * ITEM, animated: true });
+  }, [value]);
 
   const settle = (y: number, recenter: boolean) => {
     const i = clampIdx(y);
+    committed.current = valueAtIdx(i);
     onChange(valueAtIdx(i));
     // 멈춘 뒤 가운데 묶음으로 조용히 옮겨 두면 어느 방향으로든 계속 돌릴 수 있다.
     if (loop && recenter && Math.abs(i - mid * N) > N) {

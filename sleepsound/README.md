@@ -35,4 +35,5 @@ npx expo run:android      # iOS는 Mac에서 npx expo run:ios
 ```
 node --experimental-strip-types scripts/test-analysis.ts
 node --experimental-strip-types scripts/test-schedule.ts
+node --experimental-strip-types --import ./scripts/register.mjs scripts/test-presets.ts
 ```

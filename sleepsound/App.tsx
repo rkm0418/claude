@@ -51,6 +51,7 @@ import {
 import { DEFAULT_SOUND_ID, pickAlarmSource } from './src/sounds';
 import { SoundPicker } from './src/SoundPicker';
 import { Wheel, ITEM } from './src/Wheel';
+import { MAX_PRESETS, addPreset, defaultName, removePreset, sameData, snapshot, toPatch } from './src/presets';
 import * as Haptics from 'expo-haptics';
 import { C } from './src/theme';
 import { Breathe, FadeIn, Halo, PressScale, useLoop, useShake } from './src/motion';
@@ -305,6 +306,83 @@ function soundSummary(st: Settings): string {
   return st.sounds.find((x) => x.id === st.fixedId)?.name ?? '기본 알람음';
 }
 
+/* ───────── 프리셋 ───────── */
+
+function PresetCard({ settings, update }: { settings: Settings; update: (p: Partial<Settings>) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [naming, setNaming] = useState<string | null>(null); // null이면 이름 입력이 닫혀 있다
+  const cur = snapshot(settings);
+  const full = settings.presets.length >= MAX_PRESETS;
+  const apply = (id: string) => {
+    const pr = settings.presets.find((x) => x.id === id);
+    if (!pr) return;
+    update(toPatch(pr.data, [DEFAULT_SOUND_ID, ...settings.sounds.map((x) => x.id)]));
+    Haptics.selectionAsync().catch(() => {});
+  };
+  const commit = () => {
+    const next = addPreset(settings.presets, naming ?? '', cur);
+    if (next) update({ presets: next });
+    setNaming(null);
+  };
+  return (
+    <View>
+      <View style={s.presetHead}>
+        <Text style={s.sec}>프리셋</Text>
+        {settings.presets.length > 0 && (
+          <Pressable hitSlop={12} onPress={() => setEditing(!editing)}>
+            <Text style={s.editTxt}>{editing ? '완료' : '편집'}</Text>
+          </Pressable>
+        )}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.presetRow} keyboardShouldPersistTaps="handled">
+        {settings.presets.map((pr) => {
+          const on = !editing && sameData(pr.data, cur);
+          return (
+            <PressScale
+              key={pr.id}
+              depth={0.92}
+              style={[s.pchip, on && s.pchipOn]}
+              onPress={() => (editing ? update({ presets: removePreset(settings.presets, pr.id) }) : apply(pr.id))}
+            >
+              <Text style={[s.ptxt, on && s.ptxtOn]}>{pr.name}</Text>
+              {editing && <Text style={s.pdel}>✕</Text>}
+            </PressScale>
+          );
+        })}
+        {!full && !editing && (
+          <PressScale depth={0.92} style={[s.pchip, s.pnew]} onPress={() => setNaming(defaultName(cur))}>
+            <Text style={s.ptxt}>＋ 저장</Text>
+          </PressScale>
+        )}
+      </ScrollView>
+      {naming !== null && (
+        <FadeIn>
+          <View style={s.nameRow}>
+            <TextInput
+              style={s.nameInput}
+              value={naming}
+              onChangeText={setNaming}
+              maxLength={14}
+              autoFocus
+              selectTextOnFocus
+              placeholder="이름"
+              placeholderTextColor="#666"
+              returnKeyType="done"
+              onSubmitEditing={commit}
+            />
+            <PressScale style={s.nameBtn} depth={0.94} onPress={commit}>
+              <Text style={s.nameBtnTxt}>저장</Text>
+            </PressScale>
+            <PressScale style={s.nameCancel} depth={0.9} onPress={() => setNaming(null)}>
+              <Text style={s.ptxt}>✕</Text>
+            </PressScale>
+          </View>
+        </FadeIn>
+      )}
+    </View>
+  );
+}
+
 /* ───────── 홈: 달 → 누르면 달이 투명해지며 설정 ───────── */
 
 function MoonHome({ settings, update, onSave, onSound }: {
@@ -397,6 +475,10 @@ function MoonHome({ settings, update, onSave, onSound }: {
         <View style={{ flex: 1, marginTop: 10 }} pointerEvents={open ? 'auto' : 'none'}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator={false}>
             <Animated.View style={[s.card, cardIn(0)]}>
+              <PresetCard settings={settings} update={update} />
+            </Animated.View>
+
+            <Animated.View style={[s.card, cardIn(1)]}>
               <Row label="스마트 알람" right={<Toggle on={settings.smartOn} onPress={() => update({ smartOn: !settings.smartOn })} />} />
               {!settings.smartOn && (
                 <FadeIn>
@@ -414,7 +496,7 @@ function MoonHome({ settings, update, onSave, onSound }: {
               )}
             </Animated.View>
 
-            <Animated.View style={[s.card, cardIn(1)]}>
+            <Animated.View style={[s.card, cardIn(2)]}>
               <Text style={s.sec}>{daysSummary(settings.days)}</Text>
               <View style={s.days}>
                 {DAY_LABELS.map((lb, i) => {
@@ -430,7 +512,7 @@ function MoonHome({ settings, update, onSave, onSound }: {
               </View>
             </Animated.View>
 
-            <Animated.View style={[s.card, cardIn(2)]}>
+            <Animated.View style={[s.card, cardIn(3)]}>
               <Row label="알람 소리" onPress={onSound} right={<Text style={s.rowVal}>{soundSummary(settings)}  ›</Text>} />
               <View style={s.sep} />
               <Row label="수면 방지" right={<Toggle on={settings.guardOn} onPress={() => update({ guardOn: !settings.guardOn })} />} />
@@ -624,6 +706,20 @@ const s = StyleSheet.create({
   rowVal: { color: C.sub, fontSize: 15 },
   hint: { color: C.sub, fontSize: 13, lineHeight: 19, paddingBottom: 12 },
   sec: { color: C.text, fontSize: 15, paddingTop: 14, paddingBottom: 10 },
+  presetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  editTxt: { color: C.sub, fontSize: 14, paddingTop: 4 },
+  presetRow: { gap: 8, paddingBottom: 16, paddingRight: 8 },
+  pchip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 38, borderRadius: 19, backgroundColor: '#2c2c2e' },
+  pchipOn: { backgroundColor: '#fff' },
+  ptxt: { color: '#fff', fontSize: 14 },
+  ptxtOn: { color: '#000', fontWeight: '700' },
+  pnew: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#555', borderStyle: 'dashed' },
+  pdel: { color: C.bad, fontSize: 13 },
+  nameRow: { flexDirection: 'row', gap: 8, paddingBottom: 16 },
+  nameInput: { flex: 1, borderWidth: 1, borderColor: '#555', borderRadius: 12, color: '#fff', fontSize: 15, paddingHorizontal: 12, paddingVertical: 10 },
+  nameBtn: { backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 18, justifyContent: 'center' },
+  nameBtnTxt: { color: '#000', fontSize: 15, fontWeight: '700' },
+  nameCancel: { width: 40, borderRadius: 12, backgroundColor: '#2c2c2e', alignItems: 'center', justifyContent: 'center' },
   days: { flexDirection: 'row', paddingBottom: 16 },
   dayCell: { flex: 1, alignItems: 'center' },
   day: { width: '100%', maxWidth: 38, aspectRatio: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
