@@ -125,9 +125,28 @@ nav button.on{color:var(--green)}
 #selbar.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 #selbar span{font-weight:800;margin-right:8px}#selbar button{padding:9px 12px;font-weight:700;font-size:14px;border-radius:18px}
 #selbar #seld{background:var(--coral)}
+.wsum{display:none}
 /* 가로(패드) */
 @media (min-width:820px){
 #app{max-width:none;flex-direction:row}
+.wsum{display:block;background:#fff;border-radius:22px;padding:18px 22px;margin-top:18px;box-shadow:0 1px 4px #0000001a}
+.wsum .r{display:flex;align-items:center;gap:14px;height:40px;font-weight:700}
+.wsum .r>b{width:22px;color:var(--muted);font-size:14px}.wsum .r.on>b{color:var(--green)}
+.wsum .tk{flex:1;height:12px;border-radius:6px;background:#e9eeec;overflow:hidden}.wsum .tk i{display:block;height:100%;background:var(--green);border-radius:6px;transition:width .5s}
+.wsum .r>span{width:44px;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.wsum .r.on>span{color:var(--ink)}
+.hero{padding:30px 30px 30px 32px;border-radius:30px}.hero .t{font-size:34px;margin:8px 0 4px}.hero .d,.hero .s{font-size:16px}
+.ring{width:112px;height:112px}.ring svg{width:112px;height:112px}.ring span{font-size:22px}
+.wk{margin:22px 0 8px}.wk b{font-size:18px}
+.strip{height:92px}.strip .p{height:92px;border-radius:22px}.strip small{font-size:14px}.strip strong{font-size:24px}
+.card{padding:22px 18px 22px 22px;margin-bottom:14px;border-radius:24px;gap:16px}
+.card .bar{height:56px}.ttl{font-size:22px;margin-top:5px}.meta{font-size:15px}.ck{width:52px;height:52px}
+.st div{padding:20px 8px;border-radius:22px}.st b{font-size:32px}.st span{font-size:14px}
+.cal{padding:16px 16px 20px;border-radius:24px}.cg button{height:62px;border-radius:18px}.cg strong{font-size:19px}.cg small{font-size:13px}
+.card2{padding:18px 20px;margin-bottom:12px;border-radius:20px}.card2 .m2>div{font-size:19px}.card2 small{font-size:14px}.card2 em{font-size:15px}
+.set{padding:18px 24px;border-radius:24px}
+nav button{font-size:16px}
+h2{font-size:28px!important}
 nav{order:-1;flex-direction:column;width:112px;height:auto;padding-top:24px;box-shadow:2px 0 12px #0000000d}
 nav button{flex:none;height:64px;font-size:15px}
 #pill{top:24px;left:12px;margin:0;width:88px!important;height:64px;border-radius:20px}
@@ -240,15 +259,19 @@ function today(){
   h+='<div class="wk"><button id="pw" aria-label="이전 주">‹</button><b id="mo">'+sel.getFullYear()+'년 '+(sel.getMonth()+1)+'월</b><button id="nw" aria-label="다음 주">›</button></div>';
   h+='<div class="strip"><div class="p" id="sp"></div>';
   for(var i=0;i<7;i++){var d=addD(ws,i),q=dayPlans(i);h+='<button data-i="'+i+'" class="'+(i==di(sel)?"on ":"")+(isToday(d)?"now ":"")+(q.length&&doneN(q,d)==q.length?"full":"")+'"><small>'+DAYS[i]+'</small><strong>'+d.getDate()+'</strong><i>●</i></button>'}
-  h+='</div><div id="list"></div>';
-  el.innerHTML=h;
+  h+='</div><div class="wsum" id="wsum"></div><div id="list"></div>';
+  el.innerHTML=h;wsum();
   var cw=el.querySelector(".strip").clientWidth/7,sp=$("#sp");sp.style.width=(cw-6)+"px";sp.style.transform="translateX("+(di(sel)*cw+3)+"px)";
   hero(false);renderList();
   $("#tb").onclick=function(){go(new Date(new Date().setHours(0,0,0,0)))};
   $("#pw").onclick=function(){go(addD(sel,-7))};$("#nw").onclick=function(){go(addD(sel,7))};
   el.querySelectorAll(".strip button").forEach(function(b){b.onclick=function(){go(addD(wkStart(sel),+b.dataset.i))}});
 }
-function stripFill(){var ws=wkStart(sel),bs=document.querySelectorAll(".strip button");if(!bs.length)return;
+function wsum(){var b=$("#wsum");if(!b)return;var h="";
+  for(var i=0;i<7;i++){var d=addD(wkStart(sel),i),q=dayPlans(i),n=q.length,dn=doneN(q,d);
+    h+='<div class="r'+(i==di(sel)?" on":"")+'"><b>'+DAYS[i]+'</b><div class="tk"><i style="width:'+(n?dn/n*100:0)+'%"></i></div><span>'+dn+'/'+n+'</span></div>'}
+  b.innerHTML=h}
+function stripFill(){wsum();var ws=wkStart(sel),bs=document.querySelectorAll(".strip button");if(!bs.length)return;
   $("#mo").textContent=sel.getFullYear()+"년 "+(sel.getMonth()+1)+"월";
   bs.forEach(function(b,i){var d=addD(ws,i),q=dayPlans(i);b.className=(i==di(sel)?"on ":"")+(isToday(d)?"now ":"")+(q.length&&doneN(q,d)==q.length?"full":"");b.querySelector("strong").textContent=d.getDate()});
   var cw=$(".strip").clientWidth/7;$("#sp").style.transform="translateX("+(di(sel)*cw+3)+"px)";
@@ -281,7 +304,7 @@ function heroLive(){
 function go(d){sel=d;if(!$("#list")||page!=0){today();return}
   stripFill();hero(true);renderList()}
 function freeStart(){var s=480;dayPlans(di(sel)).forEach(function(p){s=Math.max(s,p.end)});if(isToday(sel))s=Math.max(s,Math.ceil((nowMin()+14)/15)*15);return Math.min(s,1380)}
-function toggle(p,cd){var ps=dayPlans(di(sel)),was=doneN(ps,sel)==ps.length,v=!isDone(p,sel);setDone(p,sel,v);cd.classList.toggle("done",v);
+function toggle(p,cd){var ps=dayPlans(di(sel)),was=doneN(ps,sel)==ps.length,v=!isDone(p,sel);setDone(p,sel,v);wsum();cd.classList.toggle("done",v);
   if(v){cd.classList.remove("bounce");void cd.offsetWidth;cd.classList.add("bounce");if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}
   var st=streak();var hk=$("#hk");if(hk)hk.textContent="연속 "+st+"일 달성";
   hero(true);var b=document.querySelectorAll(".strip button")[di(sel)];if(b)b.classList.toggle("full",doneN(ps,sel)==ps.length);
