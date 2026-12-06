@@ -151,8 +151,9 @@ nav{order:-1;flex-direction:column;width:112px;height:auto;padding-top:24px;box-
 nav button{flex:none;height:64px;font-size:15px}
 #pill{top:24px;left:12px;margin:0;width:88px!important;height:64px;border-radius:20px}
 .page{padding:22px 36px 48px}
-#p0:not(.hide),#p2:not(.hide){display:grid;grid-template-columns:minmax(340px,430px) 1fr;column-gap:32px;align-content:start}
-#p0>*,#p2>*{grid-column:1}#p0>#list{grid-column:2;grid-row:1/span 5}
+#p0:not(.hide),#p2:not(.hide){display:grid;grid-template-columns:minmax(340px,430px) 1fr;column-gap:32px;align-content:start;align-items:start}
+#p0:not(.hide){grid-template-rows:auto auto auto auto auto 1fr}#p2:not(.hide){grid-template-rows:auto auto auto 1fr}
+#p0>*,#p2>*{grid-column:1}#p0>#list{grid-column:2;grid-row:1/span 6}
 #p2>#dd{grid-column:2;grid-row:1/span 4}
 #p3:not(.hide){columns:2;column-gap:24px}#p3>.set,#p3>div{break-inside:avoid}#p3>h2{column-span:all}
 #fab{right:36px;bottom:32px}
