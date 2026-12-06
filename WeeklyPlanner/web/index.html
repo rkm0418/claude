@@ -431,6 +431,7 @@ function importer(){
   $("#x").onclick=closeSheet;
   $("#if").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){$("#it").value=r.result};r.readAsText(f)};
   $("#go").onclick=function(){var o;try{o=JSON.parse($("#it").value)}catch(e){}
+    if(!o||!o.app){var pr=parsePlan($("#it").value);if(pr&&pr.plans.length){sv("draft",pr.plans);closeSheet();toast(pr.plans.length+"개를 계획 화면에 불러왔어요");openDesign();return}}
     if(!o||o.app!="weekly-planner"||!o.data||!o.data.wp_plans){bad("#it","백업 내용이 올바르지 않아요");return}
     try{var rm=[];for(var i=0;i<localStorage.length;i++)if(localStorage.key(i).indexOf("wp_")==0)rm.push(localStorage.key(i));rm.forEach(function(k){localStorage.removeItem(k)})}catch(e){}
     for(var k in mem)delete mem[k];
