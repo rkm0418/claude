@@ -75,7 +75,7 @@ nav button.on{color:var(--green)}
 .gd span{text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:5px 0;border-radius:10px}.gd .t{background:var(--green);color:#fff}
 .gb{position:relative;display:grid;grid-template-columns:30px repeat(7,1fr);gap:2px}
 .hl{position:absolute;left:0;right:0;border-top:1px solid var(--line);font-size:10px;color:var(--muted);line-height:0;pointer-events:none}
-.col{position:relative}
+.hl.hf{left:30px;border-top:1px dashed #d3dbd7}.col{position:relative}
 .blk{box-shadow:inset 0 -2px 0 #0000001f;position:absolute;left:1px;right:1px;border-radius:8px;padding:3px 3px 2px;font-size:10px;font-weight:700;overflow:hidden;line-height:1.25;transform-origin:top;animation:grow .4s cubic-bezier(.2,.8,.2,1) both;cursor:pointer}
 @keyframes grow{from{opacity:0}}
 #nl{position:absolute;left:30px;right:0;height:2px;background:var(--coral);z-index:2;pointer-events:none}
@@ -258,6 +258,7 @@ function grid(){
   for(var i=0;i<7;i++)h+='<span'+(i==t?' class="t"':'')+'>'+DAYS[i]+'</span>';
   h+='</div><div class="gb" style="height:'+H+'px">';
   for(var k=0;k<=(G1-G0)/60;k++)h+='<div class="hl" style="top:'+k*HH+'px"><span style="position:absolute;top:-6px;left:0;width:26px;text-align:right">'+(G0/60+k<24?G0/60+k:"")+'</span></div>';
+  for(k=0;k<(G1-G0)/60;k++)h+='<div class="hl hf" style="top:'+(k*HH+HH/2)+'px"></div>';
   h+='<div></div>';
   for(i=0;i<7;i++){h+='<div class="col" data-d="'+i+'" style="height:'+H+'px">';
     dayPlans(i).forEach(function(p,j){h+='<div class="blk" data-id="'+p.id+'" style="top:'+((p.start-G0)*HH/60+1)+'px;height:'+Math.max(18,(p.end-p.start)*HH/60-2)+'px;background:'+col(p)+';color:#fff;animation-delay:'+(i*.05+j*.025)+'s">'+esc(p.title)+'</div>'});
