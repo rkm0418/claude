@@ -8,7 +8,7 @@
 html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
 #app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden}
 #pages{flex:1;position:relative;overflow:hidden}
-.page{position:absolute;inset:0;overflow-y:auto;padding:14px 20px 110px;transition:opacity .2s,transform .2s ease-out}
+.page{position:absolute;inset:0;overflow-y:auto;padding:14px 20px 110px;}
 .page.hide{opacity:0;pointer-events:none}
 button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;transition:transform .25s cubic-bezier(.3,1.8,.5,1)}
 button:active,.press:active{transform:scale(.95);transition-duration:.08s}
@@ -502,7 +502,7 @@ var po=$("#pop"),py=0;po.addEventListener("touchstart",function(e){py=e.touches[
 po.addEventListener("touchend",function(e){if(Math.abs(e.changedTouches[0].clientY-py)>60){var b=$("#pk");if(b)b.click()}},{passive:true})})();
 /* ---------- 탭 ---------- */
 var tabs=document.querySelectorAll("nav button");
-function show(i){page=i;selMode=false;selSet={};$("#selbar").classList.remove("on");
+function show(i){if(i!=page||!$("#p"+i).firstChild)$("#p"+i).innerHTML="";page=i;selMode=false;selSet={};$("#selbar").classList.remove("on");
   for(var k=0;k<4;k++){var p=$("#p"+k);p.classList.toggle("hide",k!=i);p.style.transform="none";tabs[k].classList.toggle("on",k==i)}
   var pl=$("#pill");if(window.matchMedia("(min-width:820px)").matches){pl.style.width="";pl.style.transform="translateY("+i*64+"px)"}else{var tw=$("nav").clientWidth/4;pl.style.width=(tw-24)+"px";pl.style.transform="translateX("+i*tw+"px)"}
   $("#fab").classList.toggle("off",i>=2);
