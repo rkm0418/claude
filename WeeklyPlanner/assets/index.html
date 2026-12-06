@@ -485,13 +485,17 @@ function memoSheet(p,d){d=d||sel;var k="memo:"+ds(d)+":"+p.id;
   sheet('<h3 style="color:var(--green);font-size:18px">'+(d.getMonth()+1)+'월 '+d.getDate()+'일 · '+esc(p.title)+'</h3><textarea id="mt">'+esc(ld(k,""))+'</textarea><div class="acts"><button class="sv" id="ms" style="flex:1">저장</button></div>');
   $("#ms").onclick=function(){var v=$("#mt").value.trim();sv(k,v);if(v&&p.start!==undefined)sv("mi:"+ds(d)+":"+p.id,{t:p.title,s:p.start,e:p.end,c:col(p)});closeSheet()}}
 function edit(p,day,start){
-  var s={day:p?p.day:day,item:p?(p.item||""):"",start:p?p.start:start,end:p?p.end:Math.min(1440,start+60),lead:p?LEADS.indexOf(p.lead):0,alarm:p?p.alarm:true};if(s.lead<0)s.lead=0;
+  var s={day:p?p.day:day,item:p?(p.item||""):"",start:p?p.start:start,end:p?p.end:Math.min(1440,start+60),lead:p?LEADS.indexOf(p.lead):0,alarm:p?p.alarm:true,days:{}};s.days[s.day]=true;if(s.lead<0)s.lead=0;
   function t2(m){m=m>=1440?1439:m;return(m<600?"0":"")+Math.floor(m/60)+":"+(m%60<10?"0":"")+m%60}
   function chips(arr,key,fn){return arr.map(function(n,i){var on=s[key]==i;return'<button class="cp'+(on?" on":"")+'" data-'+key+'="'+i+'"'+(fn?' style="'+fn(i,on)+'"':'')+'>'+n+'</button>'}).join("")}
+  function dchips(){return DAYS.map(function(n,i){var on=p?s.day==i:!!s.days[i];return'<button class="cp'+(on?" on":"")+'" data-day="'+i+'">'+n+'</button>'}).join("")}
   function itc(){var l=items();return'<button class="cp'+(!s.item?" on":"")+'" data-it="" style="'+(!s.item?"background:"+PAL[0]+";color:#fff":"background:"+PAL[0]+"22;color:"+PAL[0])+'">기본</button>'+l.map(function(t){var on=s.item==t.id;return'<button class="cp" data-it="'+t.id+'" style="'+(on?"background:"+t.color+";color:#fff":"background:"+t.color+"22;color:"+t.color)+'">'+esc(t.name)+'</button>'}).join("")}
-  sheet('<h3>'+(p?"일정 수정":"일정 추가")+'</h3><input type="text" id="nm" style="margin-top:12px" value="'+esc(p?p.title:"")+'"><div class="lb">요일</div><div class="chips g" id="cd">'+chips(DAYS,"day")+'</div><div class="lb">항목</div><div class="chips" id="cc">'+itc()+'</div><div class="lb">시간</div><div class="tm" id="tr"><div><label>시작</label><input type="time" id="t0" value="'+t2(s.start)+'"></div><div><label>종료</label><input type="time" id="t1" value="'+t2(s.end)+'"></div></div><button class="row" id="al" style="margin-top:8px">일정 알림<span class="sw'+(s.alarm?" on":"")+'"></span></button><div class="chips" id="cl" style="'+(s.alarm?"":"display:none")+'">'+chips(LNAMES,"lead")+'</div><div class="acts">'+(p?'<button class="del" id="dl">삭제</button>':'')+'<span class="sp"></span><button class="can" id="x">취소</button><button class="sv" id="sv">저장</button></div>');
+  sheet('<h3>'+(p?"일정 수정":"일정 추가")+'</h3><input type="text" id="nm" style="margin-top:12px" value="'+esc(p?p.title:"")+'"><div class="lb">요일</div><div class="chips g" id="cd">'+dchips()+'</div><div class="lb">항목</div><div class="chips" id="cc">'+itc()+'</div><div class="lb">시간</div><div class="tm" id="tr"><div><label>시작</label><input type="time" id="t0" value="'+t2(s.start)+'"></div><div><label>종료</label><input type="time" id="t1" value="'+t2(s.end)+'"></div></div><button class="row" id="al" style="margin-top:8px">일정 알림<span class="sw'+(s.alarm?" on":"")+'"></span></button><div class="chips" id="cl" style="'+(s.alarm?"":"display:none")+'">'+chips(LNAMES,"lead")+'</div><div class="acts">'+(p?'<button class="del" id="dl">삭제</button>':'')+'<span class="sp"></span><button class="can" id="x">취소</button><button class="sv" id="sv">저장</button></div>');
   function bind(id,key,fn){$(id).onclick=function(e){var b=e.target.closest("button");if(!b)return;s[key]=+b.dataset[key];$(id).innerHTML=chips(key=="day"?DAYS:LNAMES,key,fn)}}
-  bind("#cd","day");bind("#cl","lead");
+  $("#cd").onclick=function(e){var b=e.target.closest("button");if(!b)return;var i=+b.dataset.day;
+    if(p){s.day=i}else{if(s.days[i]){if(Object.keys(s.days).length>1)delete s.days[i]}else s.days[i]=true;s.day=+Object.keys(s.days)[0]}
+    $("#cd").innerHTML=dchips()};
+  bind("#cl","lead");
   $("#cc").onclick=function(e){var b=e.target.closest("button");if(!b)return;s.item=b.dataset.it;$("#cc").innerHTML=itc()};
   $("#al").onclick=function(){s.alarm=!s.alarm;$("#al .sw").classList.toggle("on",s.alarm);$("#cl").style.display=s.alarm?"flex":"none"};
   $("#x").onclick=closeSheet;
@@ -500,9 +504,11 @@ function edit(p,day,start){
   function bad(sel,m){toast(m);var e=$(sel);e.classList.remove("shake");void e.offsetWidth;e.classList.add("shake")}
   $("#sv").onclick=function(){var name=$("#nm").value.trim(),a=pm($("#t0").value||"0:0"),b=pm($("#t1").value||"0:0");if(b==0)b=1440;
     if(!name)return bad("#nm","일정 이름을 입력해 주세요.");if(b<=a)return bad("#tr","종료 시간이 시작 시간보다 늦어야 해요.");
-    var o=plans.filter(function(q){return q!==p&&q.day==s.day&&q.start<b&&q.end>a})[0];if(o)return bad("#tr","다른 일정("+o.title+")과 시간이 겹칩니다.");
-    var t=p||{id:uid()};t.title=name;t.day=s.day;t.item=s.item;var it0=items().filter(function(q){return q.id==s.item})[0];t.color=it0?it0.color:PAL[0];t.start=a;t.end=b;t.alarm=s.alarm;t.lead=LEADS[s.lead];if(!p)plans.push(t);save();
-    if(page==0)sel=addD(wkStart(sel),t.day);closeSheet()}}
+    var dl=p?[s.day]:Object.keys(s.days).map(Number).sort(),i;
+    for(i=0;i<dl.length;i++){var o=plans.filter(function(q){return q!==p&&q.day==dl[i]&&q.start<b&&q.end>a})[0];if(o)return bad("#tr",(p?"":DAYS[dl[i]]+"요일 ")+"다른 일정("+o.title+")과 시간이 겹칩니다.")}
+    var it0=items().filter(function(q){return q.id==s.item})[0],last;
+    dl.forEach(function(d){var t=p||{id:uid()};t.title=name;t.day=d;t.item=s.item;t.color=it0?it0.color:PAL[0];t.start=a;t.end=b;t.alarm=s.alarm;t.lead=LEADS[s.lead];if(!p)plans.push(t);last=t});save();
+    if(page==0)sel=addD(wkStart(sel),last.day);closeSheet()}}
 
 /* ---------- 알림(앱을 열어 둔 동안) ---------- */
 function reminders(){if(!ld("notifications",true))return;var n=new Date(),m=realMin(),d=di(n);
