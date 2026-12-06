@@ -181,6 +181,13 @@ h2{font-size:28px!important}
 }
 .gh{display:none!important}.gd{top:-14px!important;padding-top:14px!important;margin-top:-14px!important}@media (min-width:600px){.gd{top:-22px!important;padding-top:22px!important;margin-top:-22px!important}}
 .gb{margin-top:14px}
+#dz{position:fixed;inset:0;background:var(--paper);z-index:12;display:none;flex-direction:column}
+#dz.on{display:flex}
+.dzh{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#fff;box-shadow:0 2px 10px #0000000d}
+.dzh button{padding:10px 16px;border-radius:18px;font-weight:700;font-size:15px;background:#e3f1eb;color:var(--green)}
+.dzh #dza{background:var(--green);color:#fff}.dzh #dzc{background:none;color:var(--coral)}
+.dzb{flex:1;overflow-y:auto;padding:14px 20px 60px;position:relative}
+@media (min-width:600px){.dzb{padding:22px 36px 60px}}
 /* history delete */
 .rd{color:var(--coral);font-weight:700;font-size:12px;padding:8px 6px}
 .alld{display:block;width:100%;color:var(--coral);font-weight:700;padding:14px;text-align:center}
@@ -220,7 +227,7 @@ canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:30}
   <button id="fab" aria-label="일정 추가">+</button>
   <nav><div id="pill"></div><button class="on">오늘</button><button>시간표</button><button>기록</button><button>설정</button></nav>
 </div>
-<div id="selbar"><span id="selc"></span><button id="sela">전체</button><button id="selx">취소</button><button id="seld">삭제</button></div><div id="pop"></div><div id="dim"></div><div id="sheet"></div><div id="toast"></div><canvas id="cf"></canvas>
+<div id="dz"><div class="dzh"><button id="dzx">닫기</button><span style="flex:1"></span><button id="dzc">비우기</button><button id="dzp">프리셋 저장</button><button id="dza">적용</button></div><div class="dzb" id="dzb"></div></div><div id="selbar"><span id="selc"></span><button id="sela">전체</button><button id="selx">취소</button><button id="seld">삭제</button></div><div id="pop"></div><div id="dim"></div><div id="sheet"></div><div id="toast"></div><canvas id="cf"></canvas>
 <script>
 "use strict";
 var DAYS=["월","화","수","목","금","토","일"],CATS=["국어","영어","수학","통사","통과","기타","휴식"];
@@ -268,7 +275,8 @@ function cur(){if(!isToday(sel))return null;var m=nowMin();return dayPlans(di(se
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function $(s){return document.querySelector(s)}
 function toast(s){var t=$("#toast");t.textContent=s;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove("on")},2000)}
-function save(){plans.sort(function(a,b){return a.day*1440+a.start-b.day*1440-b.start});sv("plans",plans);nsync()}
+var designing=false,realPlans=null;
+function save(){plans.sort(function(a,b){return a.day*1440+a.start-b.day*1440-b.start});if(designing){sv("draft",plans);return}sv("plans",plans);nsync()}
 
 /* ---------- 오늘 ---------- */
 var anim="rise",lastCur="";
@@ -336,7 +344,7 @@ el.addEventListener("touchend",function(e){if(!on)return;on=false;var dx=e.chang
 
 /* ---------- 시간표 ---------- */
 function grid(){
-  var el=$("#p1"),t=di(new Date()),H=(G1-G0)*HH/60,h='<div class="gh"></div><div class="gd"><span></span>';
+  var el=designing?$("#dzb"):$("#p1"),t=di(new Date()),H=(G1-G0)*HH/60,h='<div class="gh"></div><div class="gd"><span></span>';
   for(var i=0;i<7;i++)h+='<span'+(i==t?' class="t"':'')+'>'+DAYS[i]+'</span>';
   h+='</div><div class="gb" style="height:'+H+'px">';
   for(var k=0;k<=(G1-G0)/60;k++)h+='<div class="hl" style="top:'+k*HH+'px"><span style="position:absolute;top:-7px;left:-10px;width:28px;text-align:right;font-weight:800;font-size:11px;color:#5d6a64">'+(G0/60+k<24?G0/60+k:"")+'</span></div>';
@@ -348,7 +356,7 @@ function grid(){
   h+='</div>';el.innerHTML=h;
   el.querySelectorAll(".blk").forEach(function(b){b.onclick=function(e){e.stopPropagation();var p=plans.filter(function(x){return x.id==b.dataset.id})[0];edit(p,p.day,p.start)}});
   el.querySelectorAll(".col").forEach(function(c){c.onclick=function(e){var y=e.clientY-c.getBoundingClientRect().top;edit(null,+c.dataset.d,Math.min(1380,Math.floor((G0+y/HH*60)/30)*30))}});
-  tick();nl();el.scrollTop=Math.max(0,(Math.max(G0,nowMin()-60)-G0)*HH/60)}
+  tick();nl();el.scrollTop=designing?0:Math.max(0,(Math.max(G0,nowMin()-60)-G0)*HH/60)}
 function nl(){var m0=nowMin(),td=di(new Date());
   document.querySelectorAll("#p1 .blk").forEach(function(b){var p=plans.filter(function(x){return x.id==b.dataset.id})[0];b.classList.toggle("cur",ld("border",true)&&!!p&&p.day==td&&p.start<=m0&&m0<p.end)})}
 
@@ -460,6 +468,21 @@ function presetSheet(t){
   $("#up").onclick=function(){ask("이 프리셋을 덮어쓸까요?","덮어쓰기",true,function(){var l=presets();l.forEach(function(q){if(q.id==t.id)q.plans=snap()});sv("presets",l)})};
   $("#dl").onclick=function(){ask("이 프리셋을 삭제할까요?","삭제",true,function(){sv("presets",presets().filter(function(q){return q.id!=t.id}))})}}
 
+/* ---------- 플래너 계획하기 ---------- */
+function openDesign(){realPlans=plans;plans=ld("draft",[]);designing=true;$("#dz").classList.add("on");grid();
+  $("#dzx").onclick=endDesign;
+  function ask(msg,label,danger,fn){sheet('<h3>'+msg+'</h3><div class="acts"><span class="sp"></span><button class="can" id="x2">취소</button><button class="sv" id="ok"'+(danger?' style="background:var(--coral)"':'')+'>'+label+'</button></div>');$("#x2").onclick=closeSheet;$("#ok").onclick=function(){fn()}}
+  $("#dzc").onclick=function(){if(!plans.length)return;ask("계획을 모두 비울까요?","비우기",true,function(){plans=[];save();closeSheet()})};
+  $("#dzp").onclick=function(){if(!plans.length){toast("일정을 먼저 넣어 주세요");return}
+    sheet('<h3>프리셋 저장</h3><input type="text" id="pn" style="margin-top:12px"><div class="acts"><span class="sp"></span><button class="can" id="x2">취소</button><button class="sv" id="sv2">저장</button></div>');
+    $("#x2").onclick=closeSheet;
+    $("#sv2").onclick=function(){var n=$("#pn").value.trim();if(!n){toast("이름을 입력해 주세요.");return}
+      var l=presets();l.push({id:"p"+uid(),name:n,plans:snap()});sv("presets",l);closeSheet();toast("프리셋으로 저장했어요")}};
+  $("#dza").onclick=function(){if(!plans.length){toast("일정을 먼저 넣어 주세요");return}
+    ask("현재 시간표를 이 계획으로 바꿀까요?","적용",false,function(){var np=snap().map(function(p){p.id=uid();return p});
+      closeSheet();designing=false;plans=np;save();$("#dz").classList.remove("on");toast("적용했어요");show(page)})}}
+function endDesign(){designing=false;plans=realPlans;$("#dz").classList.remove("on");show(page)}
+
 /* ---------- 설정 ---------- */
 function settings(){var el=$("#p3"),on=ld("notifications",true);
   el.innerHTML='<h2 style="margin:4px 0 14px;font-size:22px">설정</h2><div class="set"><button class="row" id="sn">전체 일정 알림<span class="sw'+(on?" on":"")+'"></span></button></div><div class="set"><button class="row" id="sb">테두리 표시<span class="sw'+(ld("border",true)?" on":"")+'"></span></button><button class="row" id="sx">기준 시간<span id="sxv" style="color:var(--green)"></span></button></div><div class="set"><button class="gbtn" id="np" style="margin-top:0">플래너 계획하기</button></div><div class="set" id="itc"></div><div class="set" id="prc"></div><div class="set" style="animation-delay:.05s"><button class="gbtn" id="bk" style="margin-top:0">백업 복사</button><button class="gbtn" id="im">불러오기</button></div><div class="set" style="animation-delay:.1s"><button class="row" id="sr" style="color:var(--coral)">기본 시간표로 되돌리기</button></div>';
@@ -471,15 +494,12 @@ function settings(){var el=$("#p3"),on=ld("notifications",true);
     $("#x").onclick=closeSheet;$("#xr").onclick=function(){sv("nowx",null);closeSheet();settings()};
     $("#xo").onclick=function(){var a=($("#xt").value||"0:0").split(":");sv("nowx",{d:ds(new Date()),m:+a[0]*60+ +a[1]});closeSheet();settings()}};
   itemsCard();presetsCard();$("#bk").onclick=backup;$("#im").onclick=importer;
-  $("#np").onclick=function(){sheet('<h3>빈 시간표에서 새로 만들까요?</h3><div class="acts"><span class="sp"></span><button class="can" id="x">취소</button><button class="sv" id="ok">시작</button></div>');
-    $("#x").onclick=closeSheet;
-    $("#ok").onclick=function(){if(plans.length){var n=new Date(),l=presets();l.push({id:"p"+uid(),name:"이전 시간표 "+(n.getMonth()+1)+"/"+n.getDate()+" "+tm(n.getHours()*60+n.getMinutes()),plans:snap()});sv("presets",l)}
-      plans=[];save();closeSheet();show(1);toast("처음부터 만들어 보세요")}};
+  $("#np").onclick=openDesign;
   $("#sr").onclick=function(){sheet('<h3>기본 시간표로 되돌릴까요?</h3><div class="acts"><span class="sp"></span><button class="can" id="x">취소</button><button class="sv" id="ok" style="background:var(--coral)">되돌리기</button></div>');$("#x").onclick=closeSheet;$("#ok").onclick=function(){plans=defaults();save();closeSheet();toast("기본 시간표로 되돌렸어요");}}}
 
 /* ---------- 시트 ---------- */
 function sheet(html){var s=$("#sheet");s.innerHTML='<div class="grab"></div>'+html;$("#dim").classList.add("on");requestAnimationFrame(function(){s.classList.add("on")})}
-function closeSheet(){$("#sheet").classList.remove("on");$("#dim").classList.remove("on");if(page==0)today();else if(page==1)grid();else if(page==2)history()}
+function closeSheet(){$("#sheet").classList.remove("on");$("#dim").classList.remove("on");if(designing){grid();return}if(page==0)today();else if(page==1)grid();else if(page==2)history()}
 $("#dim").onclick=closeSheet;
 function memoSheet(p,d){d=d||sel;var k="memo:"+ds(d)+":"+p.id;
   sheet('<h3 style="color:var(--green);font-size:18px">'+(d.getMonth()+1)+'월 '+d.getDate()+'일 · '+esc(p.title)+'</h3><textarea id="mt">'+esc(ld(k,""))+'</textarea><div class="acts"><button class="sv" id="ms" style="flex:1">저장</button></div>');
