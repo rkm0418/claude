@@ -24,11 +24,8 @@ nav button.on{color:var(--green)}
 /* hero */
 .top{display:flex;align-items:center;height:32px;margin-bottom:10px}
 .top b{flex:1;color:var(--green);font-size:13px}
-#cn{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;font-size:13px;color:#fff;background:var(--c,transparent);border-radius:10px;padding:3px 9px 3px 7px}#cn:empty{display:none}#cn:before{content:"";display:inline-block;border-left:8px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-right:5px}
 #clk{font-weight:900;font-size:18px;color:var(--green);font-variant-numeric:tabular-nums}
-#nt{position:absolute;top:-8px;width:0;height:0;border-left:12px solid var(--coral);border-top:9px solid transparent;border-bottom:9px solid transparent;filter:drop-shadow(0 1px 1px #0003)}
-.blk.cur{outline:3px solid var(--ink);outline-offset:1px;z-index:3;box-shadow:0 4px 12px #0004}
-.blk.cur:before{content:"";display:inline-block;border-left:8px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-right:3px;vertical-align:-1px}
+.blk.cur{outline:3px solid var(--ink);outline-offset:1px;z-index:3}
 #nl span{position:absolute;left:-30px;top:-9px;background:var(--coral);color:#fff;font-size:10px;font-weight:900;padding:2px 5px;border-radius:8px;line-height:1.2;white-space:nowrap}
 .chip{padding:6px 12px;border-radius:16px;background:#e3f1eb;color:var(--green);font-weight:700;font-size:12px;transition:opacity .2s,transform .3s}
 .chip.off{opacity:0;pointer-events:none;transform:scale(.7)}
@@ -193,7 +190,7 @@ function wkStart(d){var x=new Date(d);x.setDate(x.getDate()-di(x));return x}
 function addD(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x}
 function isToday(d){return ds(d)==ds(new Date())}
 function clock(){var n=new Date(),h=n.getHours(),m=n.getMinutes();return(h%12||12)+":"+(m<10?"0":"")+m}
-function tick(){var q=$("#cn");if(q){var now=new Date(),mm=nowMin(),cp=plans.filter(function(x){return x.day==di(now)&&x.start<=mm&&mm<x.end})[0];q.textContent=cp?cp.title:"";q.style.setProperty("--c",cp?col(cp):"transparent")}var c=$("#clk");if(c){var n=new Date(),sc=n.getSeconds();c.textContent=(n.getHours()>=12?"오후 ":"오전 ")+clock()+":"+(sc<10?"0":"")+sc}}
+function tick(){var c=$("#clk");if(c){var n=new Date(),sc=n.getSeconds();c.textContent=(n.getHours()>=12?"오후 ":"오전 ")+clock()+":"+(sc<10?"0":"")+sc}}
 function nowMin(){var n=new Date();return n.getHours()*60+n.getMinutes()}
 function tm(m){if(m>=1440)return"밤 12:00";var h=Math.floor(m/60),mm=m%60;return(h>=12?"오후 ":"오전 ")+(h%12||12)+":"+(mm<10?"0":"")+mm}
 function rg(p){return tm(p.start)+" – "+tm(p.end)}
@@ -264,7 +261,7 @@ el.addEventListener("touchend",function(e){if(!on)return;on=false;var dx=e.chang
 
 /* ---------- 시간표 ---------- */
 function grid(){
-  var el=$("#p1"),t=di(new Date()),H=(G1-G0)*HH/60,h='<div class="gh"><h2>주간 시간표</h2><span id="cn"></span></div><div class="gd"><span></span>';
+  var el=$("#p1"),t=di(new Date()),H=(G1-G0)*HH/60,h='<div class="gh"><h2>주간 시간표</h2></div><div class="gd"><span></span>';
   for(var i=0;i<7;i++)h+='<span'+(i==t?' class="t"':'')+'>'+DAYS[i]+'</span>';
   h+='</div><div class="gb" style="height:'+H+'px">';
   for(var k=0;k<=(G1-G0)/60;k++)h+='<div class="hl" style="top:'+k*HH+'px"><span style="position:absolute;top:-7px;left:-10px;width:28px;text-align:right;font-weight:800;font-size:11px;color:#5d6a64">'+(G0/60+k<24?G0/60+k:"")+'</span></div>';
@@ -273,14 +270,14 @@ function grid(){
   for(i=0;i<7;i++){h+='<div class="col" data-d="'+i+'" style="height:'+H+'px">';
     dayPlans(i).forEach(function(p,j){h+='<div class="blk" data-id="'+p.id+'" style="top:'+((p.start-G0)*HH/60+1)+'px;height:'+Math.max(18,(p.end-p.start)*HH/60-2)+'px;background:'+col(p)+';color:#fff;animation-delay:'+(i*.05+j*.025)+'s">'+esc(p.title)+'</div>'});
     h+='</div>'}
-  h+='<div id="nl"><span></span><i id="nt"></i></div></div>';el.innerHTML=h;
+  h+='<div id="nl"><span></span></div></div>';el.innerHTML=h;
   el.querySelectorAll(".blk").forEach(function(b){b.onclick=function(e){e.stopPropagation();var p=plans.filter(function(x){return x.id==b.dataset.id})[0];edit(p,p.day,p.start)}});
   el.querySelectorAll(".col").forEach(function(c){c.onclick=function(e){var y=e.clientY-c.getBoundingClientRect().top;edit(null,+c.dataset.d,Math.min(1380,Math.floor((G0+y/HH*60)/30)*30))}});
   tick();nl();el.scrollTop=Math.max(0,(Math.max(G0,nowMin()-60)-G0)*HH/60)}
 function nl(){var n=$("#nl");if(!n)return;
-  var m0=nowMin(),td=di(new Date()),nt=$("#nt"),tc=document.querySelector('.col[data-d="'+td+'"]');
+  var m0=nowMin(),td=di(new Date());
   document.querySelectorAll("#p1 .blk").forEach(function(b){var p=plans.filter(function(x){return x.id==b.dataset.id})[0];b.classList.toggle("cur",!!p&&p.day==td&&p.start<=m0&&m0<p.end)});
-  if(nt&&tc){nt.style.left=(tc.offsetLeft-30-10)+"px"}var m=nowMin();n.style.display=m>=G0&&m<G1?"block":"none";n.style.top=((m-G0)*HH/60)+"px";n.firstChild.textContent=clock()}
+var m=nowMin();n.style.display=m>=G0&&m<G1?"block":"none";n.style.top=((m-G0)*HH/60)+"px";n.firstChild.textContent=clock()}
 
 /* ---------- 기록 ---------- */
 var hm=null,hd=null;
