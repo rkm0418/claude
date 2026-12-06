@@ -86,6 +86,8 @@ nav button.on{color:var(--green)}
 .sw{width:46px;height:26px;border-radius:13px;background:#cfd8d3;position:relative;transition:background .25s;flex:none}
 .sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
 .sw.on{background:var(--green)}.sw.on:after{transform:translateX(20px)}
+/* 숫자 굵게 */
+.strip strong,.cg strong,.st b,.ring span,.ct,.gd span{font-weight:900}
 /* history */
 .st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .st div{background:#fff;border-radius:18px;padding:12px 8px;text-align:center;box-shadow:0 1px 4px #0000001a;animation:rise .4s both}
@@ -257,7 +259,7 @@ function grid(){
   var el=$("#p1"),t=di(new Date()),H=(G1-G0)*HH/60,h='<div class="gh"><h2>주간 시간표</h2></div><div class="gd"><span></span>';
   for(var i=0;i<7;i++)h+='<span'+(i==t?' class="t"':'')+'>'+DAYS[i]+'</span>';
   h+='</div><div class="gb" style="height:'+H+'px">';
-  for(var k=0;k<=(G1-G0)/60;k++)h+='<div class="hl" style="top:'+k*HH+'px"><span style="position:absolute;top:-6px;left:0;width:26px;text-align:right">'+(G0/60+k<24?G0/60+k:"")+'</span></div>';
+  for(var k=0;k<=(G1-G0)/60;k++)h+='<div class="hl" style="top:'+k*HH+'px"><span style="position:absolute;top:-7px;left:-10px;width:28px;text-align:right;font-weight:800;font-size:11px;color:#5d6a64">'+(G0/60+k<24?G0/60+k:"")+'</span></div>';
   for(k=0;k<(G1-G0)/60;k++)h+='<div class="hl hf" style="top:'+(k*HH+HH/2)+'px"></div>';
   h+='<div></div>';
   for(i=0;i<7;i++){h+='<div class="col" data-d="'+i+'" style="height:'+H+'px">';
