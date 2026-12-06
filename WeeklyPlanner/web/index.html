@@ -76,7 +76,7 @@ nav button.on{color:var(--green)}
 .gb{position:relative;display:grid;grid-template-columns:30px repeat(7,1fr);gap:2px}
 .hl{position:absolute;left:0;right:0;border-top:1px solid var(--line);font-size:10px;color:var(--muted);line-height:0;pointer-events:none}
 .col{position:relative}
-.blk{position:absolute;left:1px;right:1px;border-radius:8px;padding:3px 3px 2px;font-size:10px;font-weight:700;overflow:hidden;line-height:1.25;transform-origin:top;animation:grow .4s cubic-bezier(.2,.8,.2,1) both;cursor:pointer}
+.blk{box-shadow:inset 0 -2px 0 #0000001f;position:absolute;left:1px;right:1px;border-radius:8px;padding:3px 3px 2px;font-size:10px;font-weight:700;overflow:hidden;line-height:1.25;transform-origin:top;animation:grow .4s cubic-bezier(.2,.8,.2,1) both;cursor:pointer}
 @keyframes grow{from{transform:scaleY(0);opacity:0}}
 #nl{position:absolute;left:30px;right:0;height:2px;background:var(--coral);z-index:2;pointer-events:none}
 /* settings */
@@ -164,7 +164,7 @@ function today(){
   if(!ps.length)h+='<div class="empty"><b style="font-size:16px">이 날은 일정이 없어요</b><br><button class="btn" id="ea">+ 일정 추가</button></div>';
   var c=cur();lastCur=c?c.id:"";
   ps.forEach(function(p,i){var done=isDone(p,sel),late=isToday(sel)&&!done&&nowMin()>=p.end,mo=ld("memo:"+ds(sel)+":"+p.id,"");
-    h+='<div class="card'+(done?" done":"")+'" data-id="'+p.id+'" style="animation:'+anim+' .4s '+Math.min(i,10)*.04+'s cubic-bezier(.2,.8,.2,1) both"><div class="bar" style="background:'+FG[p.cat]+'"></div><div class="m"><div class="meta'+(late?" late":"")+'"><span>'+rg(p)+'</span><span class="tag" style="background:'+BG[p.cat]+';color:'+FG[p.cat]+'">'+CATS[p.cat]+'</span>'+(c&&c.id==p.id?'<span class="live">진행 중</span>':'')+'</div><div class="ttl">'+esc(p.title)+'</div><div class="memo'+(mo?"":" e")+'">'+(mo?esc(mo):"탭해서 공부 기록 남기기")+'</div></div><button class="ed" data-e="'+p.id+'">수정</button><button class="ck" data-k="'+p.id+'" aria-label="완료 체크"><svg viewBox="0 0 34 34"><circle class="o" cx="17" cy="17" r="14"/><circle class="f" cx="17" cy="17" r="15" style="fill:'+FG[p.cat]+'"/><path class="t" d="M9.8 17.6 L15 22.8 L24.5 12"/></svg></button></div>'});
+    h+='<div class="card'+(done?" done":"")+'" data-id="'+p.id+'" style="animation:'+anim+' .4s '+Math.min(i,10)*.04+'s cubic-bezier(.2,.8,.2,1) both"><div class="bar" style="background:'+FG[p.cat]+'"></div><div class="m"><div class="meta'+(late?" late":"")+'"><span>'+rg(p)+'</span><span class="tag" style="background:'+BG[p.cat]+';color:'+FG[p.cat]+'">'+CATS[p.cat]+'</span>'+(c&&c.id==p.id?'<span class="live">진행 중</span>':'')+'</div><div class="ttl">'+esc(p.title)+'</div>'+(mo?'<div class="memo">'+esc(mo)+'</div>':"")+'</div><button class="ed" data-e="'+p.id+'">수정</button><button class="ck" data-k="'+p.id+'" aria-label="완료 체크"><svg viewBox="0 0 34 34"><circle class="o" cx="17" cy="17" r="14"/><circle class="f" cx="17" cy="17" r="15" style="fill:'+FG[p.cat]+'"/><path class="t" d="M9.8 17.6 L15 22.8 L24.5 12"/></svg></button></div>'});
   el.innerHTML=h;anim="rise";
   var cw=el.querySelector(".strip").clientWidth/7,sp=$("#sp");sp.style.width=(cw-6)+"px";sp.style.transform="translateX("+(di(sel)*cw+3)+"px)";
   hero(false);
@@ -203,13 +203,13 @@ el.addEventListener("touchend",function(e){if(!on)return;on=false;var dx=e.chang
 
 /* ---------- 시간표 ---------- */
 function grid(){
-  var el=$("#p1"),t=di(new Date()),H=(G1-G0)*HH/60,h='<div class="gh"><h2>주간 시간표</h2><small>빈 곳: 추가 · 블록: 수정</small></div><div class="gd"><span></span>';
+  var el=$("#p1"),t=di(new Date()),H=(G1-G0)*HH/60,h='<div class="gh"><h2>주간 시간표</h2></div><div class="gd"><span></span>';
   for(var i=0;i<7;i++)h+='<span'+(i==t?' class="t"':'')+'>'+DAYS[i]+'</span>';
   h+='</div><div class="gb" style="height:'+H+'px">';
   for(var k=0;k<=(G1-G0)/60;k++)h+='<div class="hl" style="top:'+k*HH+'px"><span style="position:absolute;top:-6px;left:0;width:26px;text-align:right">'+(G0/60+k<24?G0/60+k:"")+'</span></div>';
   h+='<div></div>';
   for(i=0;i<7;i++){h+='<div class="col" data-d="'+i+'" style="height:'+H+'px">';
-    dayPlans(i).forEach(function(p,j){h+='<div class="blk" data-id="'+p.id+'" style="top:'+((p.start-G0)*HH/60+1)+'px;height:'+Math.max(18,(p.end-p.start)*HH/60-2)+'px;background:'+BG[p.cat]+';color:'+FG[p.cat]+';animation-delay:'+(i*.05+j*.025)+'s">'+esc(p.title)+'</div>'});
+    dayPlans(i).forEach(function(p,j){h+='<div class="blk" data-id="'+p.id+'" style="top:'+((p.start-G0)*HH/60+1)+'px;height:'+Math.max(18,(p.end-p.start)*HH/60-2)+'px;background:'+FG[p.cat]+';color:#fff;animation-delay:'+(i*.05+j*.025)+'s">'+esc(p.title)+'</div>'});
     h+='</div>'}
   h+='<div id="nl"></div></div>';el.innerHTML=h;
   el.querySelectorAll(".blk").forEach(function(b){b.onclick=function(e){e.stopPropagation();var p=plans.filter(function(x){return x.id==b.dataset.id})[0];edit(p,p.day,p.start)}});
@@ -219,23 +219,23 @@ function nl(){var n=$("#nl");if(!n)return;var m=nowMin();n.style.display=m>=G0&&
 
 /* ---------- 설정 ---------- */
 function settings(){var el=$("#p2"),on=ld("notifications",true);
-  el.innerHTML='<h2 style="margin:4px 0 14px;font-size:22px">설정</h2><div class="set"><button class="row" id="sn">전체 일정 알림<span class="sw'+(on?" on":"")+'"></span></button><p>켜 두면 앱을 열어 둔 동안 일정 시작 시간(또는 설정한 몇 분 전)에 알려 줘요.</p></div><div class="set" style="animation-delay:.05s"><button class="row" id="sr" style="color:var(--coral)">기본 시간표로 되돌리기</button><p>편집한 일정이 모두 기본 시간표로 바뀝니다. 공부 기록과 체크는 유지돼요.</p></div><p style="text-align:center;font-size:12px;color:var(--muted)">주간 플래너 2.0 · 데이터는 이 브라우저에 저장돼요</p>';
+  el.innerHTML='<h2 style="margin:4px 0 14px;font-size:22px">설정</h2><div class="set"><button class="row" id="sn">전체 일정 알림<span class="sw'+(on?" on":"")+'"></span></button></div><div class="set" style="animation-delay:.05s"><button class="row" id="sr" style="color:var(--coral)">기본 시간표로 되돌리기</button></div>';
   $("#sn").onclick=function(){var v=!ld("notifications",true);sv("notifications",v);$("#sn .sw").classList.toggle("on",v)};
-  $("#sr").onclick=function(){sheet('<h3>기본 시간표로 되돌릴까요?</h3><p style="color:var(--muted)">편집한 일정이 모두 기본 시간표로 바뀝니다.</p><div class="acts"><span class="sp"></span><button class="can" id="x">취소</button><button class="sv" id="ok" style="background:var(--coral)">되돌리기</button></div>');$("#x").onclick=closeSheet;$("#ok").onclick=function(){plans=defaults();save();closeSheet();toast("기본 시간표로 되돌렸어요");}}}
+  $("#sr").onclick=function(){sheet('<h3>기본 시간표로 되돌릴까요?</h3><div class="acts"><span class="sp"></span><button class="can" id="x">취소</button><button class="sv" id="ok" style="background:var(--coral)">되돌리기</button></div>');$("#x").onclick=closeSheet;$("#ok").onclick=function(){plans=defaults();save();closeSheet();toast("기본 시간표로 되돌렸어요");}}}
 
 /* ---------- 시트 ---------- */
 function sheet(html){var s=$("#sheet");s.innerHTML='<div class="grab"></div>'+html;$("#dim").classList.add("on");requestAnimationFrame(function(){s.classList.add("on")})}
 function closeSheet(){$("#sheet").classList.remove("on");$("#dim").classList.remove("on");if(page==0)today();else if(page==1)grid()}
 $("#dim").onclick=closeSheet;
 function memoSheet(p){var k="memo:"+ds(sel)+":"+p.id;
-  sheet('<h3 style="color:var(--green);font-size:18px">'+(sel.getMonth()+1)+'월 '+sel.getDate()+'일 · '+esc(p.title)+'</h3><div class="lb" style="margin-top:4px">공부 기록</div><textarea id="mt" placeholder="공부한 내용, 틀린 문제, 복습할 내용…">'+esc(ld(k,""))+'</textarea><div class="acts"><button class="sv" id="ms" style="flex:1">저장</button></div>');
+  sheet('<h3 style="color:var(--green);font-size:18px">'+(sel.getMonth()+1)+'월 '+sel.getDate()+'일 · '+esc(p.title)+'</h3><textarea id="mt">'+esc(ld(k,""))+'</textarea><div class="acts"><button class="sv" id="ms" style="flex:1">저장</button></div>');
   $("#ms").onclick=function(){sv(k,$("#mt").value.trim());closeSheet()}}
 function edit(p,day,start){
   var s={day:p?p.day:day,cat:p?p.cat:2,start:p?p.start:start,end:p?p.end:Math.min(1440,start+60),lead:p?LEADS.indexOf(p.lead):0,alarm:p?p.alarm:true};if(s.lead<0)s.lead=0;
   function t2(m){m=m>=1440?1439:m;return(m<600?"0":"")+Math.floor(m/60)+":"+(m%60<10?"0":"")+m%60}
   function chips(arr,key,fn){return arr.map(function(n,i){var on=s[key]==i;return'<button class="cp'+(on?" on":"")+'" data-'+key+'="'+i+'"'+(fn?' style="'+fn(i,on)+'"':'')+'>'+n+'</button>'}).join("")}
   function catSt(i,on){return on?"background:"+FG[i]+";color:#fff":"background:"+BG[i]+";color:"+FG[i]}
-  sheet('<h3>'+(p?"일정 수정":"일정 추가")+'</h3><input type="text" id="nm" placeholder="일정 이름" style="margin-top:12px" value="'+esc(p?p.title:"")+'"><div class="lb">요일</div><div class="chips g" id="cd">'+chips(DAYS,"day")+'</div><div class="lb">과목 · 색상</div><div class="chips" id="cc">'+chips(CATS,"cat",catSt)+'</div><div class="lb">시간</div><div class="tm" id="tr"><div><label>시작</label><input type="time" id="t0" value="'+t2(s.start)+'"></div><div><label>종료</label><input type="time" id="t1" value="'+t2(s.end)+'"></div></div><button class="row" id="al" style="margin-top:8px">일정 알림<span class="sw'+(s.alarm?" on":"")+'"></span></button><div class="chips" id="cl" style="'+(s.alarm?"":"display:none")+'">'+chips(LNAMES,"lead")+'</div><div class="acts">'+(p?'<button class="del" id="dl">삭제</button>':'')+'<span class="sp"></span><button class="can" id="x">취소</button><button class="sv" id="sv">저장</button></div>');
+  sheet('<h3>'+(p?"일정 수정":"일정 추가")+'</h3><input type="text" id="nm" style="margin-top:12px" value="'+esc(p?p.title:"")+'"><div class="lb">요일</div><div class="chips g" id="cd">'+chips(DAYS,"day")+'</div><div class="lb">과목 · 색상</div><div class="chips" id="cc">'+chips(CATS,"cat",catSt)+'</div><div class="lb">시간</div><div class="tm" id="tr"><div><label>시작</label><input type="time" id="t0" value="'+t2(s.start)+'"></div><div><label>종료</label><input type="time" id="t1" value="'+t2(s.end)+'"></div></div><button class="row" id="al" style="margin-top:8px">일정 알림<span class="sw'+(s.alarm?" on":"")+'"></span></button><div class="chips" id="cl" style="'+(s.alarm?"":"display:none")+'">'+chips(LNAMES,"lead")+'</div><div class="acts">'+(p?'<button class="del" id="dl">삭제</button>':'')+'<span class="sp"></span><button class="can" id="x">취소</button><button class="sv" id="sv">저장</button></div>');
   function bind(id,key,fn){$(id).onclick=function(e){var b=e.target.closest("button");if(!b)return;s[key]=+b.dataset[key];$(id).innerHTML=chips(key=="day"?DAYS:key=="cat"?CATS:LNAMES,key,fn)}}
   bind("#cd","day");bind("#cc","cat",catSt);bind("#cl","lead");
   $("#al").onclick=function(){s.alarm=!s.alarm;$("#al .sw").classList.toggle("on",s.alarm);$("#cl").style.display=s.alarm?"flex":"none"};
