@@ -123,17 +123,24 @@ nav button.on{color:var(--green)}
 .card2 .bar{width:4px;align-self:stretch;border-radius:2px;flex:none}.card2 .m2{flex:1;min-width:0}.card2 .m2>div{font-weight:700}.card2 .dn{text-decoration:line-through;opacity:.6}
 .card2 small{color:var(--muted);font-size:12px;display:block}.card2 em{display:block;font-style:normal;font-size:13px;color:var(--ink);margin-top:3px;white-space:pre-wrap;opacity:.8}
 .mk{width:24px;height:24px;border-radius:50%;border:2px solid #c9d3ce;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:800}.mk.on{background:var(--green);border-color:var(--green)}
-/* 공부 플래너 */
-.sp1{display:flex;justify-content:space-between;align-items:flex-end;background:#fff;border-radius:4px;padding:12px 14px;border:1px solid #cfd8d3;margin-bottom:8px}
-.sp1 small{display:block;color:var(--muted);font-size:12px;font-weight:700}.sp1 b{font-size:28px;font-weight:900}.sp1 b span{font-size:13px;color:var(--muted);font-weight:700}
-.sp2{display:grid;grid-template-columns:128px 1fr;gap:10px;align-items:start}
-.tl{position:relative;background:#fff;border-radius:4px;border:1px solid #cfd8d3;overflow:hidden}
-.tk{position:absolute;left:0;right:0;border-top:1px solid #d5ddd9}.tk i{position:absolute;left:4px;top:-6px;font-size:10px;font-style:normal;font-weight:800;color:var(--muted);background:#fff;padding:0 2px}
-.tb2{position:absolute;left:24px;right:4px;border-radius:2px;font-size:10px;font-weight:800;text-align:left;padding:0 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:#fff}
-.td{background:#fff;border-radius:4px;border:1px solid #cfd8d3;padding:4px 12px}
-.tr2{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #d5ddd9;cursor:pointer}.tr2:last-child{border:0}
-.cb{width:22px;height:22px;border-radius:2px;border:2px solid;flex:none;color:#fff;font-weight:900;font-size:14px;line-height:1}
-.tt{min-width:0;flex:1}.tt div{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt small{color:var(--muted);font-size:11px}.tr2.done .tt div{text-decoration:line-through;opacity:.55}
+/* 스터디 플래너 */
+.sp1{display:flex;justify-content:space-between;align-items:flex-end;padding:6px 4px 12px}
+.sp1 small{display:block;color:var(--muted);font-size:12px;font-weight:700}.sp1 b{font-size:30px;font-weight:900;line-height:1.1}.sp1 b span{font-size:14px;color:var(--muted);font-weight:700;margin-left:1px}
+.sp2{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:start}
+.tlw{padding-top:7px}
+.tl{position:relative;background:#fff;border-radius:6px;border:1px solid #d5ddd9}
+.tk{position:absolute;left:0;right:0;border-top:1px solid #e6ece9}.tk:first-child{border-top:0}
+.tk i{position:absolute;left:-1px;top:-7px;transform:translateX(-100%);padding-right:5px;font-size:10px;font-style:normal;font-weight:800;color:var(--muted)}
+.tb2{position:absolute;left:3px;right:3px;border-radius:4px;border:2px solid var(--c);overflow:hidden;background:#fff}
+.tb2 u{position:absolute;inset:0;background:var(--c);transform:scaleY(0);transform-origin:top;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.tb2.done u{transform:scaleY(1)}
+.td{background:#fff;border-radius:6px;border:1px solid #d5ddd9;padding:2px 12px}
+.tr2{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #e6ece9;cursor:pointer}.tr2:last-child{border:0}
+.cb{width:24px;height:24px;border-radius:5px;border:2px solid var(--c);flex:none;position:relative;transition:background .25s}
+.cb svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:18;stroke-dashoffset:18;transition:stroke-dashoffset .3s .1s}
+.tr2.done .cb{background:var(--c)}.tr2.done .cb svg{stroke-dashoffset:0}
+.cb.pop{animation:pop2 .4s cubic-bezier(.3,1.9,.5,1)}@keyframes pop2{from{transform:scale(.7)}}
+.tt{min-width:0;flex:1;transition:opacity .3s}.tt div{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt small{color:var(--muted);font-size:11px}.tr2.done .tt{opacity:.5}.tr2.done .tt div{text-decoration:line-through}
 /* history delete */
 .rd{color:var(--coral);font-weight:700;font-size:12px;padding:8px 6px}
 .alld{display:block;width:100%;color:var(--coral);font-weight:700;padding:14px;text-align:center}
@@ -247,31 +254,33 @@ function stripFill(){var ws=wkStart(sel),bs=document.querySelectorAll(".strip bu
   bs.forEach(function(b,i){var d=addD(ws,i),q=dayPlans(i);b.className=(i==di(sel)?"on ":"")+(isToday(d)?"now ":"")+(q.length&&doneN(q,d)==q.length?"full":"");b.querySelector("strong").textContent=d.getDate()});
   var cw=$(".strip").clientWidth/7;$("#sp").style.transform="translateX("+(di(sel)*cw+3)+"px)";
   $("#tb").classList.toggle("off",isToday(sel))}
-function planView(){var ps=dayPlans(di(sel)),box=$("#list"),mins=0,H0=360,PH=26;
-  ps.forEach(function(p){if(isDone(p,sel))mins+=p.end-p.start});
-  var tot=ps.reduce(function(a,p){return a+p.end-p.start},0);
-  var h='<div class="sp1"><div><small>총 공부 시간</small><b>'+Math.floor(mins/60)+'<span>시간</span> '+mins%60+'<span>분</span></b></div><div style="text-align:right"><small>목표 '+Math.floor(tot/60)+'시간 '+tot%60+'분</small><b>'+(tot?Math.round(mins/tot*100):0)+'<span>%</span></b></div></div>';
-  h+='<div class="sp2"><div class="tl" style="height:'+(1440-H0)/60*PH+'px">';
-  for(var k=0;k<=(1440-H0)/60;k++)h+='<div class="tk" style="top:'+k*PH+'px"><i>'+(k<(1440-H0)/60?H0/60+k:"")+'</i></div>';
-  ps.forEach(function(p){var d=isDone(p,sel),c=col(p);h+='<button class="tb2" data-id="'+p.id+'" style="top:'+((p.start-H0)*PH/60)+'px;height:'+Math.max(10,(p.end-p.start)*PH/60-2)+'px;'+(d?"background:"+c+";color:#fff":"border:2px solid "+c+";color:"+c)+'">'+esc(p.title)+'</button>'});
-  h+='</div><div class="td">';
-  if(!ps.length)h+='<div class="empty" style="padding:24px 10px"><b>일정 없음</b><br><button class="btn" id="ea">+ 일정 추가</button></div>';
-  ps.forEach(function(p){var d=isDone(p,sel);h+='<div class="tr2'+(d?" done":"")+'" data-id="'+p.id+'"><button class="cb" style="border-color:'+col(p)+(d?";background:"+col(p):"")+'">'+(d?"✓":"")+'</button><div class="tt"><div>'+esc(p.title)+'</div><small>'+rg(p)+'</small></div></div>'});
+function planView(){var ps=dayPlans(di(sel)),box=$("#list"),H0=360,PH=24,TH=(1440-H0)/60*PH;
+  function stats(){var m=0,t=0;ps.forEach(function(p){t+=p.end-p.start;if(isDone(p,sel))m+=p.end-p.start});
+    return'<div><small>공부 시간</small><b>'+Math.floor(m/60)+'<span>h</span> '+m%60+'<span>m</span></b></div><div style="text-align:right"><small>달성</small><b>'+(t?Math.round(m/t*100):0)+'<span>%</span></b></div>'}
+  var h='<div class="sp1" id="sp1">'+stats()+'</div><div class="sp2"><div class="tlw"><div class="tl" style="height:'+TH+'px">';
+  for(var k=0;k<(1440-H0)/60;k++)h+='<div class="tk" style="top:'+k*PH+'px"><i>'+(H0/60+k)+'</i></div>';
+  ps.forEach(function(p){var d=isDone(p,sel);h+='<button class="tb2'+(d?" done":"")+'" data-id="'+p.id+'" aria-label="'+esc(p.title)+'" style="top:'+((p.start-H0)*PH/60+1)+'px;height:'+Math.max(8,(p.end-p.start)*PH/60-2)+'px;--c:'+col(p)+'"><u></u></button>'});
+  h+='</div></div><div class="td">';
+  if(!ps.length)h+='<div class="empty" style="padding:24px 10px;box-shadow:none"><b>일정 없음</b><br><button class="btn" id="ea">+ 일정 추가</button></div>';
+  ps.forEach(function(p){var d=isDone(p,sel);h+='<div class="tr2'+(d?" done":"")+'" data-id="'+p.id+'" style="--c:'+col(p)+'"><button class="cb" aria-label="완료 체크"><svg viewBox="0 0 20 20"><path d="M5 10.5 L8.8 14.2 L15.5 6.5"/></svg></button><div class="tt"><div>'+esc(p.title)+'</div><small>'+rg(p)+'</small></div></div>'});
   h+='</div></div>';box.innerHTML=h;
   var ea=$("#ea");if(ea)ea.onclick=function(){edit(null,di(sel),freeStart())};
-  function flip(id){var p=plans.filter(function(x){return x.id==id})[0],was=doneN(ps,sel)==ps.length,v=!isDone(p,sel);setDone(p,sel,v);planView();hero(true);stripFill();if(v&&!was&&doneN(ps,sel)==ps.length)confetti()}
+  function flip(id){var p=plans.filter(function(x){return x.id==id})[0],was=doneN(ps,sel)==ps.length,v=!isDone(p,sel);setDone(p,sel,v);
+    box.querySelectorAll('[data-id="'+id+'"]').forEach(function(e){e.classList.toggle("done",v)});
+    var cb=box.querySelector('.tr2[data-id="'+id+'"] .cb');if(v&&cb){cb.classList.remove("pop");void cb.offsetWidth;cb.classList.add("pop")}
+    $("#sp1").innerHTML=stats();hero(true);stripFill();if(v&&!was&&doneN(ps,sel)==ps.length)confetti()}
   box.querySelectorAll(".tb2").forEach(function(b){b.onclick=function(){flip(b.dataset.id)}});
   box.querySelectorAll(".tr2").forEach(function(r){r.onclick=function(e){var p=plans.filter(function(x){return x.id==r.dataset.id})[0];if(e.target.closest(".cb"))flip(r.dataset.id);else memoSheet(p)};hold(r,function(){var p=plans.filter(function(x){return x.id==r.dataset.id})[0];edit(p,p.day,p.start)})})}
 function renderList(){if(ld("style","basic")=="plan"){planView();return}var el=$("#p0"),ps=dayPlans(di(sel)),h="";
   if(!ps.length)h+='<div class="empty"><b style="font-size:16px">이 날은 일정이 없어요</b><br><button class="btn" id="ea">+ 일정 추가</button></div>';
   var c=cur();lastCur=c?c.id:"";
   ps.forEach(function(p,i){var done=isDone(p,sel),late=isToday(sel)&&!done&&nowMin()>=p.end,mo=ld("memo:"+ds(sel)+":"+p.id,"");
-    h+='<div class="card'+(done?" done":"")+'" data-id="'+p.id+'" style="animation:'+anim+' .22s '+Math.min(i,6)*.015+'s ease-out both"><div class="bar" style="background:'+col(p)+'"></div><div class="m"><div class="meta'+(late?" late":"")+'"><span>'+rg(p)+'</span>'+(c&&c.id==p.id?'<span class="live">진행 중</span>':'')+'</div><div class="ttl">'+esc(p.title)+'</div>'+(mo?'<div class="memo">'+esc(mo)+'</div>':"")+'</div><button class="ed" data-e="'+p.id+'">수정</button><button class="ck" data-k="'+p.id+'" aria-label="완료 체크"><svg viewBox="0 0 34 34"><circle class="o" cx="17" cy="17" r="14"/><circle class="f" cx="17" cy="17" r="15" style="fill:'+col(p)+'"/><path class="t" d="M9.8 17.6 L15 22.8 L24.5 12"/></svg></button></div>'});
+    h+='<div class="card'+(done?" done":"")+'" data-id="'+p.id+'" style="animation:'+anim+' .22s '+Math.min(i,6)*.015+'s ease-out both"><div class="bar" style="background:'+col(p)+'"></div><div class="m"><div class="meta'+(late?" late":"")+'"><span>'+rg(p)+'</span>'+(c&&c.id==p.id?'<span class="live">진행 중</span>':'')+'</div><div class="ttl">'+esc(p.title)+'</div>'+(mo?'<div class="memo">'+esc(mo)+'</div>':"")+'</div><button class="ck" data-k="'+p.id+'" aria-label="완료 체크"><svg viewBox="0 0 34 34"><circle class="o" cx="17" cy="17" r="14"/><circle class="f" cx="17" cy="17" r="15" style="fill:'+col(p)+'"/><path class="t" d="M9.8 17.6 L15 22.8 L24.5 12"/></svg></button></div>'});
   $("#list").innerHTML=h;anim="rise";
   var ea=$("#ea");if(ea)ea.onclick=function(){edit(null,di(sel),freeStart())};
   el.querySelectorAll(".card").forEach(function(cd){var p=plans.filter(function(x){return x.id==cd.dataset.id})[0];
-    cd.onclick=function(e){if(e.target.closest(".ck")||e.target.closest(".ed"))return;memoSheet(p)};
-    cd.querySelector(".ed").onclick=function(){edit(p,p.day,p.start)};
+    cd.onclick=function(e){if(e.target.closest(".ck"))return;memoSheet(p)};
+    hold(cd,function(){edit(p,p.day,p.start)});
     cd.querySelector(".ck").onclick=function(){toggle(p,cd)}})
 }
 function hero(an){
