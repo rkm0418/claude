@@ -24,7 +24,7 @@ nav button.on{color:var(--green)}
 /* hero */
 .top{display:flex;align-items:center;height:32px;margin-bottom:10px}
 .top b{flex:1;color:var(--green);font-size:13px}
-#clk{font-weight:900;font-size:15px;margin-right:10px;font-variant-numeric:tabular-nums}
+#clk{font-weight:900;font-size:18px;color:var(--green);font-variant-numeric:tabular-nums}
 #nl span{position:absolute;left:-30px;top:-9px;background:var(--coral);color:#fff;font-size:10px;font-weight:900;padding:2px 5px;border-radius:8px;line-height:1.2;white-space:nowrap}
 .chip{padding:6px 12px;border-radius:16px;background:#e3f1eb;color:var(--green);font-weight:700;font-size:12px;transition:opacity .2s,transform .3s}
 .chip.off{opacity:0;pointer-events:none;transform:scale(.7)}
@@ -72,7 +72,7 @@ nav button.on{color:var(--green)}
 .empty{background:#fff;border-radius:22px;text-align:center;padding:36px 20px;animation:rise .4s both}
 .btn{display:inline-block;background:var(--green);color:#fff;font-weight:700;border-radius:22px;padding:11px 20px;margin-top:14px;font-size:14px}
 /* grid */
-.gh{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.gh h2{margin:0;font-size:22px;flex:1}.gh small{color:var(--muted);font-size:11px}
+.gh{display:flex;align-items:center;gap:8px;position:sticky;top:-14px;z-index:4;background:var(--paper);height:48px;margin:-14px -20px 0;padding:14px 20px 0}.gd{position:sticky;top:34px;z-index:4;background:var(--paper);margin:0 -20px 4px!important;padding:0 20px}.gh h2{margin:0;font-size:22px;flex:1}.gh small{color:var(--muted);font-size:11px}
 .gd{display:grid;grid-template-columns:30px repeat(7,1fr);gap:2px;margin-bottom:4px}
 .gd span{text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:5px 0;border-radius:10px}.gd .t{background:var(--green);color:#fff}
 .gb{position:relative;display:grid;grid-template-columns:30px repeat(7,1fr);gap:2px}
@@ -189,7 +189,7 @@ function wkStart(d){var x=new Date(d);x.setDate(x.getDate()-di(x));return x}
 function addD(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x}
 function isToday(d){return ds(d)==ds(new Date())}
 function clock(){var n=new Date(),h=n.getHours(),m=n.getMinutes();return(h%12||12)+":"+(m<10?"0":"")+m}
-function tick(){var c=$("#clk");if(c){var n=new Date();c.textContent=(n.getHours()>=12?"오후 ":"오전 ")+clock()}}
+function tick(){var c=$("#clk");if(c){var n=new Date(),sc=n.getSeconds();c.textContent=(n.getHours()>=12?"오후 ":"오전 ")+clock()+":"+(sc<10?"0":"")+sc}}
 function nowMin(){var n=new Date();return n.getHours()*60+n.getMinutes()}
 function tm(m){if(m>=1440)return"밤 12:00";var h=Math.floor(m/60),mm=m%60;return(h>=12?"오후 ":"오전 ")+(h%12||12)+":"+(mm<10?"0":"")+mm}
 function rg(p){return tm(p.start)+" – "+tm(p.end)}
@@ -210,7 +210,7 @@ function save(){plans.sort(function(a,b){return a.day*1440+a.start-b.day*1440-b.
 var anim="rise",lastCur="";
 function today(){
   var el=$("#p0"),ps=dayPlans(di(sel)),dn=doneN(ps,sel),ws=wkStart(sel),st=streak(),C=2*Math.PI*36.5;
-  var h='<div class="top"><b>주간 플래너</b><span id="clk"></span><button class="chip'+(isToday(sel)?" off":"")+'" id="tb">오늘로</button></div>';
+  var h='<div class="top"><b>주간 플래너</b><button class="chip'+(isToday(sel)?" off":"")+'" id="tb">오늘로</button></div>';
   h+='<div class="hero"><div class="l"><div class="d" id="hd"></div><div class="t" id="ht"></div><div class="s" id="hs"></div>'+(st?'<span class="streak" id="hk">연속 '+st+'일 달성</span>':'')+'</div>';
   h+='<div class="ring" id="rg"><svg width="86" height="86" viewBox="0 0 86 86"><circle class="tr" cx="43" cy="43" r="36.5"/><circle class="fg" cx="43" cy="43" r="36.5" stroke-dasharray="'+C+'" stroke-dashoffset="'+C+'"/></svg><span id="rt"></span></div></div>';
   h+='<div class="wk"><button id="pw" aria-label="이전 주">‹</button><b>'+sel.getFullYear()+'년 '+(sel.getMonth()+1)+'월</b><button id="nw" aria-label="다음 주">›</button></div>';
@@ -223,7 +223,7 @@ function today(){
     h+='<div class="card'+(done?" done":"")+'" data-id="'+p.id+'" style="animation:'+anim+' .22s '+Math.min(i,6)*.015+'s ease-out both"><div class="bar" style="background:'+col(p)+'"></div><div class="m"><div class="meta'+(late?" late":"")+'"><span>'+rg(p)+'</span>'+(c&&c.id==p.id?'<span class="live">진행 중</span>':'')+'</div><div class="ttl">'+esc(p.title)+'</div>'+(mo?'<div class="memo">'+esc(mo)+'</div>':"")+'</div><button class="ed" data-e="'+p.id+'">수정</button><button class="ck" data-k="'+p.id+'" aria-label="완료 체크"><svg viewBox="0 0 34 34"><circle class="o" cx="17" cy="17" r="14"/><circle class="f" cx="17" cy="17" r="15" style="fill:'+col(p)+'"/><path class="t" d="M9.8 17.6 L15 22.8 L24.5 12"/></svg></button></div>'});
   el.innerHTML=h;anim="rise";
   var cw=el.querySelector(".strip").clientWidth/7,sp=$("#sp");sp.style.width=(cw-6)+"px";if(pi!==null){sp.style.transform="translateX("+(pi*cw+3)+"px)";void sp.offsetWidth}sp.style.transform="translateX("+(di(sel)*cw+3)+"px)";pi=di(sel);
-  hero(false);tick();
+  hero(false);
   $("#tb").onclick=function(){go(new Date(new Date().setHours(0,0,0,0)))};
   $("#pw").onclick=function(){go(addD(sel,-7))};$("#nw").onclick=function(){go(addD(sel,7))};
   el.querySelectorAll(".strip button").forEach(function(b){b.onclick=function(){go(addD(ws,+b.dataset.i))}});
@@ -260,7 +260,7 @@ el.addEventListener("touchend",function(e){if(!on)return;on=false;var dx=e.chang
 
 /* ---------- 시간표 ---------- */
 function grid(){
-  var el=$("#p1"),t=di(new Date()),H=(G1-G0)*HH/60,h='<div class="gh"><h2>주간 시간표</h2></div><div class="gd"><span></span>';
+  var el=$("#p1"),t=di(new Date()),H=(G1-G0)*HH/60,h='<div class="gh"><h2>주간 시간표</h2><span id="clk"></span></div><div class="gd"><span></span>';
   for(var i=0;i<7;i++)h+='<span'+(i==t?' class="t"':'')+'>'+DAYS[i]+'</span>';
   h+='</div><div class="gb" style="height:'+H+'px">';
   for(var k=0;k<=(G1-G0)/60;k++)h+='<div class="hl" style="top:'+k*HH+'px"><span style="position:absolute;top:-7px;left:-10px;width:28px;text-align:right;font-weight:800;font-size:11px;color:#5d6a64">'+(G0/60+k<24?G0/60+k:"")+'</span></div>';
@@ -272,7 +272,7 @@ function grid(){
   h+='<div id="nl"><span></span></div></div>';el.innerHTML=h;
   el.querySelectorAll(".blk").forEach(function(b){b.onclick=function(e){e.stopPropagation();var p=plans.filter(function(x){return x.id==b.dataset.id})[0];edit(p,p.day,p.start)}});
   el.querySelectorAll(".col").forEach(function(c){c.onclick=function(e){var y=e.clientY-c.getBoundingClientRect().top;edit(null,+c.dataset.d,Math.min(1380,Math.floor((G0+y/HH*60)/30)*30))}});
-  nl();el.scrollTop=Math.max(0,(Math.max(G0,nowMin()-60)-G0)*HH/60)}
+  tick();nl();el.scrollTop=Math.max(0,(Math.max(G0,nowMin()-60)-G0)*HH/60)}
 function nl(){var n=$("#nl");if(!n)return;var m=nowMin();n.style.display=m>=G0&&m<G1?"block":"none";n.style.top=((m-G0)*HH/60)+"px";n.firstChild.textContent=clock()}
 
 /* ---------- 기록 ---------- */
