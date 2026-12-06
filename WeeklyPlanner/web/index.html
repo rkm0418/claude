@@ -179,6 +179,7 @@ nav button{flex:none;height:64px;font-size:15px}
 nav button{font-size:16px}
 h2{font-size:28px!important}
 }
+.gh{display:none!important}.gd{top:-14px!important;padding-top:14px!important;margin-top:-14px!important}@media (min-width:600px){.gd{top:-22px!important;padding-top:22px!important;margin-top:-22px!important}}
 /* history delete */
 .rd{color:var(--coral);font-weight:700;font-size:12px;padding:8px 6px}
 .alld{display:block;width:100%;color:var(--coral);font-weight:700;padding:14px;text-align:center}
@@ -272,7 +273,7 @@ function save(){plans.sort(function(a,b){return a.day*1440+a.start-b.day*1440-b.
 var anim="rise",lastCur="";
 function today(){
   var el=$("#p0"),ps=dayPlans(di(sel)),dn=doneN(ps,sel),ws=wkStart(sel),st=streak(),C=2*Math.PI*36.5;
-  var h='<div class="top"><b>주간 플래너</b><button class="chip'+(isToday(sel)?" off":"")+'" id="tb">오늘로</button></div>';
+  var h='<div class="top"><b></b><button class="chip'+(isToday(sel)?" off":"")+'" id="tb">오늘로</button></div>';
   h+='<div class="hero"><div class="l"><div class="d" id="hd"></div><div class="t" id="ht"></div><div class="s" id="hs"></div>'+(st?'<span class="streak" id="hk">연속 '+st+'일 달성</span>':'')+'</div>';
   h+='<div class="ring" id="rg"><svg width="86" height="86" viewBox="0 0 86 86"><circle class="tr" cx="43" cy="43" r="36.5"/><circle class="fg" cx="43" cy="43" r="36.5" stroke-dasharray="'+C+'" stroke-dashoffset="'+C+'"/></svg><span id="rt"></span></div></div>';
   h+='<div class="wk"><button id="pw" aria-label="이전 주">‹</button><b id="mo">'+sel.getFullYear()+'년 '+(sel.getMonth()+1)+'월</b><button id="nw" aria-label="다음 주">›</button></div>';
@@ -334,7 +335,7 @@ el.addEventListener("touchend",function(e){if(!on)return;on=false;var dx=e.chang
 
 /* ---------- 시간표 ---------- */
 function grid(){
-  var el=$("#p1"),t=di(new Date()),H=(G1-G0)*HH/60,h='<div class="gh"><h2>주간 시간표</h2></div><div class="gd"><span></span>';
+  var el=$("#p1"),t=di(new Date()),H=(G1-G0)*HH/60,h='<div class="gh"></div><div class="gd"><span></span>';
   for(var i=0;i<7;i++)h+='<span'+(i==t?' class="t"':'')+'>'+DAYS[i]+'</span>';
   h+='</div><div class="gb" style="height:'+H+'px">';
   for(var k=0;k<=(G1-G0)/60;k++)h+='<div class="hl" style="top:'+k*HH+'px"><span style="position:absolute;top:-7px;left:-10px;width:28px;text-align:right;font-weight:800;font-size:11px;color:#5d6a64">'+(G0/60+k<24?G0/60+k:"")+'</span></div>';
