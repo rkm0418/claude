@@ -125,6 +125,22 @@ nav button.on{color:var(--green)}
 #selbar.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 #selbar span{font-weight:800;margin-right:8px}#selbar button{padding:9px 12px;font-weight:700;font-size:14px;border-radius:18px}
 #selbar #seld{background:var(--coral)}
+/* 가로(패드) */
+@media (min-width:820px){
+#app{max-width:none;flex-direction:row}
+nav{order:-1;flex-direction:column;width:112px;height:auto;padding-top:24px;box-shadow:2px 0 12px #0000000d}
+nav button{flex:none;height:64px;font-size:15px}
+#pill{top:24px;left:12px;margin:0;width:88px!important;height:64px;border-radius:20px}
+.page{padding:22px 36px 48px}
+#p0:not(.hide),#p2:not(.hide){display:grid;grid-template-columns:minmax(340px,430px) 1fr;column-gap:32px;align-content:start}
+#p0>*,#p2>*{grid-column:1}#p0>#list{grid-column:2;grid-row:1/span 5}
+#p2>#dd{grid-column:2;grid-row:1/span 4}
+#p3:not(.hide){columns:2;column-gap:24px}#p3>.set,#p3>div{break-inside:avoid}#p3>h2{column-span:all}
+#fab{right:36px;bottom:32px}
+#selbar{bottom:28px}#toast{bottom:40px}
+#sheet{max-width:600px}
+.gh{margin:-22px -36px 0;padding:22px 36px 0;top:-22px}.gd{top:26px}
+}
 /* history delete */
 .rd{color:var(--coral);font-weight:700;font-size:12px;padding:8px 6px}
 .alld{display:block;width:100%;color:var(--coral);font-weight:700;padding:14px;text-align:center}
@@ -465,7 +481,7 @@ po.addEventListener("touchend",function(e){if(Math.abs(e.changedTouches[0].clien
 var tabs=document.querySelectorAll("nav button");
 function show(i){page=i;selMode=false;selSet={};$("#selbar").classList.remove("on");
   for(var k=0;k<4;k++){var p=$("#p"+k);p.classList.toggle("hide",k!=i);p.style.transform="none";tabs[k].classList.toggle("on",k==i)}
-  var tw=$("nav").clientWidth/4,pl=$("#pill");pl.style.width=(tw-24)+"px";pl.style.transform="translateX("+i*tw+"px)";
+  var pl=$("#pill");if(window.matchMedia("(min-width:820px)").matches){pl.style.width="";pl.style.transform="translateY("+i*64+"px)"}else{var tw=$("nav").clientWidth/4;pl.style.width=(tw-24)+"px";pl.style.transform="translateX("+i*tw+"px)"}
   $("#fab").classList.toggle("off",i>=2);
   if(i==0)today();else if(i==1)grid();else if(i==2)history();else settings()}
 window.addEventListener("resize",function(){show(page)});
