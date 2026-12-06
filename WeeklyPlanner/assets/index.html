@@ -488,7 +488,7 @@ function endDesign(){designing=false;plans=realPlans;$("#dz").classList.remove("
 
 /* ---------- 설정 ---------- */
 function settings(){var el=$("#p3"),on=ld("notifications",true);
-  el.innerHTML='<h2 style="margin:4px 0 14px;font-size:22px">설정</h2><div class="set"><button class="row" id="sn">전체 일정 알림<span class="sw'+(on?" on":"")+'"></span></button></div><div class="set"><button class="row" id="sb">테두리 표시<span class="sw'+(ld("border",true)?" on":"")+'"></span></button><button class="row" id="sx">기준 시간<span id="sxv" style="color:var(--green)"></span></button></div><div class="set"><button class="gbtn" id="np" style="margin-top:0">플래너 계획하기</button></div><div class="set" id="itc"></div><div class="set" id="prc"></div><div class="set" style="animation-delay:.05s"><button class="gbtn" id="bk" style="margin-top:0">백업 복사</button><button class="gbtn" id="im">불러오기</button></div><div class="set" style="animation-delay:.1s"><button class="row" id="sr" style="color:var(--coral)">기본 시간표로 되돌리기</button></div>';
+  el.innerHTML='<h2 style="margin:4px 0 14px;font-size:22px">설정</h2><div class="set"><button class="row" id="sn">전체 일정 알림<span class="sw'+(on?" on":"")+'"></span></button></div><div class="set"><button class="row" id="sb">테두리 표시<span class="sw'+(ld("border",true)?" on":"")+'"></span></button><button class="row" id="sx">기준 시간<span id="sxv" style="color:var(--green)"></span></button></div><div class="set"><button class="gbtn" id="np" style="margin-top:0">플래너 계획하기</button>'+(window.Android&&Android.pinWidget?'<button class="gbtn" id="pw2" style="background:#e3f1eb;color:var(--green)">위젯 추가</button>':"")+'</div><div class="set" id="itc"></div><div class="set" id="prc"></div><div class="set" style="animation-delay:.05s"><button class="gbtn" id="bk" style="margin-top:0">백업 복사</button><button class="gbtn" id="im">불러오기</button></div><div class="set" style="animation-delay:.1s"><button class="row" id="sr" style="color:var(--coral)">기본 시간표로 되돌리기</button></div>';
   $("#sn").onclick=function(){var v=!ld("notifications",true);sv("notifications",v);nsync();$("#sn .sw").classList.toggle("on",v)};
   function sxv(){var x=nowx();$("#sxv").textContent=x===null?"실시간":tm(x)}sxv();
   $("#sb").onclick=function(){var v=!ld("border",true);sv("border",v);$("#sb .sw").classList.toggle("on",v)};
@@ -498,6 +498,7 @@ function settings(){var el=$("#p3"),on=ld("notifications",true);
     $("#xo").onclick=function(){var a=($("#xt").value||"0:0").split(":");sv("nowx",{d:ds(new Date()),m:+a[0]*60+ +a[1]});closeSheet();settings()}};
   itemsCard();presetsCard();$("#bk").onclick=backup;$("#im").onclick=importer;
   $("#np").onclick=openDesign;
+  if($("#pw2"))$("#pw2").onclick=function(){var ok=false;try{ok=Android.pinWidget()}catch(e){}toast(ok?"홈 화면에서 위젯을 추가해 주세요":"홈 화면 길게 눌러 위젯에서 추가해 주세요")};
   $("#sr").onclick=function(){sheet('<h3>기본 시간표로 되돌릴까요?</h3><div class="acts"><span class="sp"></span><button class="can" id="x">취소</button><button class="sv" id="ok" style="background:var(--coral)">되돌리기</button></div>');$("#x").onclick=closeSheet;$("#ok").onclick=function(){plans=defaults();save();closeSheet();toast("기본 시간표로 되돌렸어요");}}}
 
 /* ---------- 시트 ---------- */

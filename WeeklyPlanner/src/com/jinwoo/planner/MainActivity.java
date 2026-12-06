@@ -2,6 +2,8 @@ package com.jinwoo.planner;
 
 import android.Manifest;
 import android.app.Activity;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -52,6 +54,13 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        @JavascriptInterface public boolean pinWidget() {
+            try {
+                AppWidgetManager m = AppWidgetManager.getInstance(MainActivity.this);
+                return m.isRequestPinAppWidgetSupported()
+                    && m.requestPinAppWidget(new ComponentName(MainActivity.this, PlannerWidget.class), null, null);
+            } catch (RuntimeException e) { return false; }
+        }
         @JavascriptInterface public void sync(String plansJson, boolean notifications) {
             Plan.prefs(MainActivity.this).edit().putString("plans", plansJson).putBoolean("notifications", notifications).apply();
             Reminder.refresh(MainActivity.this);
