@@ -8,7 +8,7 @@
 html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
 #app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden}
 #pages{flex:1;position:relative;overflow:hidden}
-.page{position:absolute;inset:0;overflow-y:auto;padding:14px 20px 110px;transition:opacity .3s,transform .35s cubic-bezier(.2,.8,.2,1)}
+.page{position:absolute;inset:0;overflow-y:auto;padding:14px 20px 110px;transition:opacity .2s,transform .2s ease-out}
 .page.hide{opacity:0;pointer-events:none}
 button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;transition:transform .25s cubic-bezier(.3,1.8,.5,1)}
 button:active,.press:active{transform:scale(.95);transition-duration:.08s}
@@ -17,9 +17,9 @@ button:active,.press:active{transform:scale(.95);transition-duration:.08s}
 nav{position:relative;display:flex;background:#fff;height:64px;box-shadow:0 -2px 12px #0000000d}
 nav button{flex:1;font-weight:700;font-size:14px;color:var(--muted);z-index:1}
 nav button.on{color:var(--green)}
-#pill{position:absolute;top:13px;left:0;height:38px;margin-left:12px;border-radius:19px;background:#e3f1eb;transition:transform .4s cubic-bezier(.3,1.4,.5,1)}
+#pill{position:absolute;top:13px;left:0;height:38px;margin-left:12px;border-radius:19px;background:#e3f1eb;transition:transform .25s ease-out}
 /* fab */
-#fab{position:absolute;right:20px;bottom:84px;width:56px;height:56px;border-radius:50%;background:var(--green);color:#fff;font-size:32px;box-shadow:0 6px 16px #1f6f5466;z-index:5;line-height:1;transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+#fab{position:absolute;right:20px;bottom:84px;width:56px;height:56px;border-radius:50%;background:var(--green);color:#fff;font-size:32px;box-shadow:0 6px 16px #1f6f5466;z-index:5;line-height:1;transition:transform .2s ease-out}
 #fab.off{transform:scale(0);pointer-events:none}
 /* hero */
 .top{display:flex;align-items:center;height:32px;margin-bottom:10px}
@@ -39,7 +39,7 @@ nav button.on{color:var(--green)}
 .wk{display:flex;align-items:center;margin:14px 0 4px}
 .wk button{width:40px;height:40px;font-size:26px}.wk b{flex:1;text-align:center;font-size:15px}
 .strip{position:relative;display:grid;grid-template-columns:repeat(7,1fr);height:74px}
-.strip .p{position:absolute;top:0;left:0;height:74px;border-radius:18px;background:var(--green);transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.strip .p{position:absolute;top:0;left:0;height:74px;border-radius:18px;background:var(--green);transition:transform .25s ease-out}
 .strip button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .strip small{font-size:12px;font-weight:700;color:var(--muted)}.strip strong{font-size:18px}
 .strip i{font-size:7px;font-style:normal;color:transparent;line-height:1}
@@ -48,8 +48,8 @@ nav button.on{color:var(--green)}
 /* cards */
 #list{margin-top:14px}
 .card{display:flex;align-items:center;gap:12px;background:#fff;border-radius:20px;padding:14px 10px 14px 14px;margin-bottom:10px;box-shadow:0 1px 4px #0000001a;animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
-@keyframes rise{from{opacity:0;transform:translateY(22px)}}
-@keyframes slideL{from{opacity:0;transform:translateX(90px)}}@keyframes slideR{from{opacity:0;transform:translateX(-90px)}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes slideL{from{opacity:0;transform:translateX(14px)}}@keyframes slideR{from{opacity:0;transform:translateX(-14px)}}
 .card .bar{width:5px;height:46px;border-radius:3px;flex:none}
 .card .m{flex:1;min-width:0;transition:opacity .3s}.card.done .m{opacity:.5}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;white-space:nowrap;font-size:12px;color:var(--muted)}.meta.late{color:var(--coral)}
@@ -66,7 +66,7 @@ nav button.on{color:var(--green)}
 .ck .f{transform-origin:50% 50%;transform:scale(0);transition:transform .2s}
 .ck .t{fill:none;stroke:#fff;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30;transition:stroke-dashoffset .35s .12s}
 .card.done .f{transform:scale(1);transition:transform .5s cubic-bezier(.3,1.9,.5,1)}.card.done .t{stroke-dashoffset:0}.card.done .o{stroke:transparent}
-.card.bounce{animation:bounce .35s}@keyframes bounce{50%{transform:scale(1.025)}}
+.card.bounce{animation:bounce .35s}@keyframes bounce{50%{transform:scale(1.012)}}
 .empty{background:#fff;border-radius:22px;text-align:center;padding:36px 20px;animation:rise .4s both}
 .btn{display:inline-block;background:var(--green);color:#fff;font-weight:700;border-radius:22px;padding:11px 20px;margin-top:14px;font-size:14px}
 /* grid */
@@ -77,7 +77,7 @@ nav button.on{color:var(--green)}
 .hl{position:absolute;left:0;right:0;border-top:1px solid var(--line);font-size:10px;color:var(--muted);line-height:0;pointer-events:none}
 .col{position:relative}
 .blk{box-shadow:inset 0 -2px 0 #0000001f;position:absolute;left:1px;right:1px;border-radius:8px;padding:3px 3px 2px;font-size:10px;font-weight:700;overflow:hidden;line-height:1.25;transform-origin:top;animation:grow .4s cubic-bezier(.2,.8,.2,1) both;cursor:pointer}
-@keyframes grow{from{transform:scaleY(0);opacity:0}}
+@keyframes grow{from{opacity:0}}
 #nl{position:absolute;left:30px;right:0;height:2px;background:var(--coral);z-index:2;pointer-events:none}
 /* settings */
 .set{background:#fff;border-radius:20px;padding:14px 18px;margin-bottom:12px;box-shadow:0 1px 4px #0000001a;animation:rise .4s both}
@@ -201,7 +201,7 @@ function today(){
   if(!ps.length)h+='<div class="empty"><b style="font-size:16px">이 날은 일정이 없어요</b><br><button class="btn" id="ea">+ 일정 추가</button></div>';
   var c=cur();lastCur=c?c.id:"";
   ps.forEach(function(p,i){var done=isDone(p,sel),late=isToday(sel)&&!done&&nowMin()>=p.end,mo=ld("memo:"+ds(sel)+":"+p.id,"");
-    h+='<div class="card'+(done?" done":"")+'" data-id="'+p.id+'" style="animation:'+anim+' .4s '+Math.min(i,10)*.04+'s cubic-bezier(.2,.8,.2,1) both"><div class="bar" style="background:'+col(p)+'"></div><div class="m"><div class="meta'+(late?" late":"")+'"><span>'+rg(p)+'</span>'+(c&&c.id==p.id?'<span class="live">진행 중</span>':'')+'</div><div class="ttl">'+esc(p.title)+'</div>'+(mo?'<div class="memo">'+esc(mo)+'</div>':"")+'</div><button class="ed" data-e="'+p.id+'">수정</button><button class="ck" data-k="'+p.id+'" aria-label="완료 체크"><svg viewBox="0 0 34 34"><circle class="o" cx="17" cy="17" r="14"/><circle class="f" cx="17" cy="17" r="15" style="fill:'+col(p)+'"/><path class="t" d="M9.8 17.6 L15 22.8 L24.5 12"/></svg></button></div>'});
+    h+='<div class="card'+(done?" done":"")+'" data-id="'+p.id+'" style="animation:'+anim+' .22s '+Math.min(i,6)*.015+'s ease-out both"><div class="bar" style="background:'+col(p)+'"></div><div class="m"><div class="meta'+(late?" late":"")+'"><span>'+rg(p)+'</span>'+(c&&c.id==p.id?'<span class="live">진행 중</span>':'')+'</div><div class="ttl">'+esc(p.title)+'</div>'+(mo?'<div class="memo">'+esc(mo)+'</div>':"")+'</div><button class="ed" data-e="'+p.id+'">수정</button><button class="ck" data-k="'+p.id+'" aria-label="완료 체크"><svg viewBox="0 0 34 34"><circle class="o" cx="17" cy="17" r="14"/><circle class="f" cx="17" cy="17" r="15" style="fill:'+col(p)+'"/><path class="t" d="M9.8 17.6 L15 22.8 L24.5 12"/></svg></button></div>'});
   el.innerHTML=h;anim="rise";
   var cw=el.querySelector(".strip").clientWidth/7,sp=$("#sp");sp.style.width=(cw-6)+"px";if(pi!==null){sp.style.transform="translateX("+(pi*cw+3)+"px)";void sp.offsetWidth}sp.style.transform="translateX("+(di(sel)*cw+3)+"px)";pi=di(sel);
   hero(false);
@@ -228,10 +228,7 @@ function heroLive(){
   else if(isToday(sel)){var n=ps.filter(function(p){return p.start>nowMin()})[0];t.textContent="쉬는 시간";s.textContent=n?"다음 · "+n.title+"  "+tm(n.start):"오늘 남은 일정 없음"}
   else{t.textContent=ps.length?ps.length+"개의 일정":"일정 없는 날";s.textContent=ps.length?(dn==ps.length?"모두 끝냈어요!":(ps.length-dn)+"개 남았어요"):"여유로운 하루예요"}}
 var pi=null;
-function go(d){var dir=d>sel?1:-1,l=$("#list");anim=dir>0?"slideL":"slideR";
-  if(!l){sel=d;today();return}
-  var a=l.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateX("+(-dir*90)+"px)"}],{duration:150,easing:"ease-in",fill:"forwards"});
-  a.onfinish=function(){sel=d;today()}}
+function go(d){anim=d>sel?"slideL":"slideR";sel=d;today()}
 function freeStart(){var s=480;dayPlans(di(sel)).forEach(function(p){s=Math.max(s,p.end)});if(isToday(sel))s=Math.max(s,Math.ceil((nowMin()+14)/15)*15);return Math.min(s,1380)}
 function toggle(p,cd){var ps=dayPlans(di(sel)),was=doneN(ps,sel)==ps.length,v=!isDone(p,sel);setDone(p,sel,v);cd.classList.toggle("done",v);
   if(v){cd.classList.remove("bounce");void cd.offsetWidth;cd.classList.add("bounce");if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}
@@ -355,7 +352,7 @@ function nextPop(){var p=(popup.q||[]).shift(),o=$("#pop");if(!p){o.classList.re
 function confetti(){var cv=$("#cf"),c=cv.getContext("2d");cv.width=innerWidth;cv.height=innerHeight;var r=$("#rg").getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2,col=["#f2a33a","#3a63c8","#c0507a","#2f7d5b","#8a5bc4","#1e8a94","#e5604d"],ps=[];
   for(var i=0;i<80;i++){var a=(-90+(Math.random()-.5)*150)*Math.PI/180,sp=260+Math.random()*520;ps.push({vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:Math.random()*360,s:4+Math.random()*5,c:col[i%7]})}
   var t0=performance.now();(function f(n){var t=(n-t0)/1000;c.clearRect(0,0,cv.width,cv.height);if(t>1.6)return;ps.forEach(function(p){var x=ox+p.vx*t,y=oy+p.vy*t+450*t*t;c.save();c.translate(x,y);c.rotate((p.r+t*420)*Math.PI/180);c.globalAlpha=Math.max(0,1-t/1.6);c.fillStyle=p.c;c.fillRect(-p.s,-p.s/2,p.s*2,p.s);c.restore()});requestAnimationFrame(f)})(t0);
-  var rg=$("#rg");rg.animate([{transform:"scale(1)"},{transform:"scale(1.2)"},{transform:"scale(1)"}],{duration:600,easing:"ease-out"})}
+  var rg=$("#rg");rg.animate([{transform:"scale(1)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],{duration:400,easing:"ease-out"})}
 
 /* 스와이프로 닫기 */
 (function(){var sh=$("#sheet"),y0=0,dy=0,on=false,t0=0;
@@ -367,13 +364,13 @@ po.addEventListener("touchend",function(e){if(Math.abs(e.changedTouches[0].clien
 /* ---------- 탭 ---------- */
 var tabs=document.querySelectorAll("nav button");
 function show(i){page=i;
-  for(var k=0;k<4;k++){var p=$("#p"+k);p.classList.toggle("hide",k!=i);p.style.transform=k==i?"translateX(0)":"translateX("+(k<i?-36:36)+"px)";tabs[k].classList.toggle("on",k==i)}
+  for(var k=0;k<4;k++){var p=$("#p"+k);p.classList.toggle("hide",k!=i);p.style.transform="none";tabs[k].classList.toggle("on",k==i)}
   var tw=$("nav").clientWidth/4,pl=$("#pill");pl.style.width=(tw-24)+"px";pl.style.transform="translateX("+i*tw+"px)";
   $("#fab").classList.toggle("off",i>=2);
   if(i==0)today();else if(i==1)grid();else if(i==2)history();else settings()}
 window.addEventListener("resize",function(){show(page)});
 tabs.forEach(function(b,i){b.onclick=function(){if(i!=page)show(i)}});
-$("#fab").onclick=function(){this.animate([{transform:"rotate(0)"},{transform:"rotate(90deg)"}],{duration:300,easing:"ease-out"});edit(null,di(sel),freeStart())};
+$("#fab").onclick=function(){edit(null,di(sel),freeStart())};
 setInterval(function(){reminders();if(page==0){var c=cur();if((c?c.id:"")!=lastCur&&isToday(sel)){anim="none";today()}else heroLive()}if(page==1)nl()},1000);
 backfill();show(0);
 </script></body></html>
