@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>일타 파이터 - 인강 강사 대난투</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #05070d; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; }
+    canvas { image-rendering: auto; background: #000; box-shadow: 0 0 40px rgba(0,0,0,.6); }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="960" height="540"></canvas>
+
+  <!-- 엔진 (순서 중요) -->
+  <script src="js/core/config.js"></script>
+  <script src="js/core/registry.js"></script>
+  <script src="js/core/input.js"></script>
+  <script src="js/core/fighter.js"></script>
+  <script src="js/core/combat.js"></script>
+  <script src="js/core/effects.js"></script>
+  <script src="js/core/renderer.js"></script>
+  <script src="js/core/ai.js"></script>
+  <script src="js/core/match.js"></script>
+  <script src="js/scenes/scenes.js"></script>
+
+  <!-- 캐릭터: 새 강사를 만들면 여기에 한 줄 추가 -->
+  <script src="characters/math.js"></script>
+  <script src="characters/english.js"></script>
+  <script src="characters/korean.js"></script>
+  <script src="characters/science.js"></script>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
