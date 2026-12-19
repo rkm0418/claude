@@ -39,5 +39,11 @@
   };
 
   IF.App = App;
-  window.addEventListener('load', () => App.init(document.getElementById('game')));
+  // 폰트를 먼저 불러온 뒤 시작 (캔버스는 폰트가 늦게 오면 기본 폰트로 그려버림)
+  window.addEventListener('load', () => {
+    const start = () => App.init(document.getElementById('game'));
+    const timeout = new Promise((r) => setTimeout(r, 2500));
+    const font = document.fonts ? document.fonts.load('24px "Jua"', '가나다ABC') : Promise.resolve();
+    Promise.race([font, timeout]).catch(() => {}).then(start);
+  });
 })(window.IF = window.IF || {});

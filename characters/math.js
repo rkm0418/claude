@@ -10,7 +10,7 @@ IF.registerCharacter({
 
   visual: {
     skin: '#f0c8a0', hair: '#1c1c1c', hairStyle: 'short',
-    suit: '#24345e', pants: '#1a2238', tie: '#e74c3c',
+    stick: '#3d7bff', suit: '#24345e', pants: '#1a2238', tie: '#e74c3c',
     glasses: true, prop: 'pointer', aura: '#5dade2',
   },
 

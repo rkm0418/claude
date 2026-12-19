@@ -88,9 +88,9 @@
       ctx.textAlign = 'center';
       for (const t of this.texts) {
         ctx.globalAlpha = Math.min(1, t.life / 20);
-        ctx.font = `900 ${Math.round(22 * t.scale)}px "Noto Sans KR", sans-serif`;
+        ctx.font = `${Math.round(24 * t.scale)}px "Jua", sans-serif`;
         ctx.lineWidth = 4;
-        ctx.strokeStyle = '#000';
+        ctx.strokeStyle = '#1b1b2f'; ctx.lineJoin = 'round';
         ctx.strokeText(t.str, t.x, t.y);
         ctx.fillStyle = t.color;
         ctx.fillText(t.str, t.x, t.y);

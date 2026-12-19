@@ -28,10 +28,10 @@
 
   function bg(ctx, t) {
     const g = ctx.createLinearGradient(0, 0, 0, C.HEIGHT);
-    g.addColorStop(0, '#1b2a4a'); g.addColorStop(1, '#0b0f1c');
+    g.addColorStop(0, '#7cc7ff'); g.addColorStop(1, '#4a6fe3');
     ctx.fillStyle = g; ctx.fillRect(0, 0, C.WIDTH, C.HEIGHT);
-    ctx.fillStyle = 'rgba(255,255,255,0.05)';
-    ctx.font = `700 22px ${FONT}`; ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.font = `22px ${FONT}`; ctx.textAlign = 'left';
     const sym = ['∫', 'Σ', 'π', 'H₂O', 'E=mc²', 'ㄱㄴㄷ', 'ABC', '√x', 'f(x)', '수능', '1등급'];
     for (let i = 0; i < 30; i++) {
       const x = (i * 137 + t * 0.3) % (C.WIDTH + 100) - 50;
@@ -76,19 +76,21 @@
     draw(ctx) {
       bg(ctx, this.t);
       R.bigText(ctx, '일타 파이터', 140, '#ffd166', 84);
-      ctx.font = `700 20px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#9fb3d9';
+      ctx.font = `20px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
       ctx.fillText('— 인강 강사 대난투 —', C.WIDTH / 2, 200);
       this.items.forEach((it, i) => {
         const y = 270 + i * 46;
         const label = typeof it.label === 'function' ? it.label() : it.label;
-        ctx.font = `900 26px ${FONT}`;
-        ctx.fillStyle = i === this.sel ? '#ffd166' : '#d8e1f0';
+        ctx.font = `26px ${FONT}`;
+        ctx.fillStyle = i === this.sel ? '#ffd166' : '#ffffff';
+        ctx.lineWidth = 6; ctx.strokeStyle = '#1b1b2f'; ctx.lineJoin = 'round';
+        ctx.strokeText((i === this.sel ? '▶ ' : '') + label, C.WIDTH / 2, y);
         ctx.fillText((i === this.sel ? '▶ ' : '') + label, C.WIDTH / 2, y);
       });
-      ctx.font = `500 14px ${FONT}`; ctx.fillStyle = '#7f8fae';
+      ctx.font = `14px ${FONT}`; ctx.fillStyle = '#e8f1ff';
       ctx.fillText(`등록된 강사 ${IF.Characters.list.length}명  ·  W/S 또는 ↑/↓ 이동, J 또는 Enter 선택`, C.WIDTH / 2, C.HEIGHT - 24);
       if (IF.Characters.errors.length) {
-        ctx.fillStyle = '#ff7b7b'; ctx.font = `700 13px ${FONT}`;
+        ctx.fillStyle = '#ff7b7b'; ctx.font = `13px ${FONT}`;
         ctx.fillText(`⚠ 등록 실패한 캐릭터 ${IF.Characters.errors.length}개 (브라우저 콘솔 확인)`, C.WIDTH / 2, C.HEIGHT - 46);
       }
       if (this.showHelp) drawHelp(ctx);
@@ -114,7 +116,7 @@
     ];
     let y = 90;
     for (const [t, c, s] of lines) {
-      ctx.font = `700 ${s}px ${FONT}`; ctx.fillStyle = c;
+      ctx.font = `${s}px ${FONT}`; ctx.fillStyle = c;
       ctx.fillText(t, 100, y); y += s + 16;
     }
   }
@@ -201,22 +203,22 @@
       const gx = (C.WIDTH - (cols * cw + (cols - 1) * gap)) / 2, gy = 70;
       list.forEach((def, i) => {
         const x = gx + (i % this.cols) * (cw + gap), y = gy + Math.floor(i / this.cols) * (ch + gap);
-        ctx.fillStyle = 'rgba(255,255,255,0.07)';
-        ctx.fillRect(x, y, cw, ch);
         ctx.save();
-        ctx.beginPath(); ctx.rect(x, y, cw, ch); ctx.clip();
+        R.roundRect(ctx, x, y, cw, ch, 14); ctx.clip();
+        ctx.fillStyle = '#f3e3c8'; ctx.fillRect(x, y, cw, ch);
         ctx.fillStyle = def.stage.boardColor; ctx.fillRect(x, y, cw, ch * 0.62);
         const f = this.preview(def);
         f.x = x + cw / 2; f.y = y + ch - 26; f.stateFrame = this.t; f.state = 'idle'; f.facing = 1;
         ctx.save(); ctx.translate(f.x, f.y); ctx.scale(0.72, 0.72); ctx.translate(-f.x, -f.y);
         R.drawFighter(ctx, f, null);
         ctx.restore();
+        ctx.fillStyle = 'rgba(27,27,47,0.85)'; ctx.fillRect(x, y + ch - 26, cw, 26);
         ctx.restore();
-        ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x, y + ch - 26, cw, 26);
-        ctx.font = `900 15px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+        ctx.strokeStyle = '#1b1b2f'; ctx.lineWidth = 4; R.roundRect(ctx, x, y, cw, ch, 14); ctx.stroke();
+        ctx.font = `15px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
         ctx.fillText(def.name, x + cw / 2, y + ch - 8);
         if (def.subject) {
-          ctx.font = `700 11px ${FONT}`; ctx.fillStyle = '#ffd166'; ctx.textAlign = 'left';
+          ctx.font = `11px ${FONT}`; ctx.fillStyle = '#ffd166'; ctx.textAlign = 'left';
           ctx.fillText(def.subject, x + 6, y + 16);
         }
         // 커서
@@ -227,7 +229,7 @@
           ctx.strokeStyle = col; ctx.lineWidth = this.locked[p] ? 6 : 3 + (this.t % 30 < 15 ? 1 : 0);
           const o = p * 5;
           ctx.strokeRect(x + o, y + o, cw - o * 2, ch - o * 2);
-          ctx.fillStyle = col; ctx.font = `900 13px ${FONT}`; ctx.textAlign = p === 0 ? 'left' : 'right';
+          ctx.fillStyle = col; ctx.font = `13px ${FONT}`; ctx.textAlign = p === 0 ? 'left' : 'right';
           const tag = (this.mode === 'cpu' && p === 1) || this.mode === 'watch' ? (p === 0 ? '1P' : 'CPU') : p === 0 ? '1P' : '2P';
           ctx.fillText(this.locked[p] ? tag + ' ✔' : tag, p === 0 ? x + 6 : x + cw - 6, y + 32);
         });
@@ -242,31 +244,32 @@
         const y = gy + Math.ceil(list.length / this.cols) * (ch + gap) + 4;
         drawInfo(ctx, def, x, y, w, C.HEIGHT - y - 34, focus.length === 1);
       });
-      ctx.font = `500 13px ${FONT}`; ctx.fillStyle = '#7f8fae'; ctx.textAlign = 'center';
+      ctx.font = `13px ${FONT}`; ctx.fillStyle = '#e8f1ff'; ctx.textAlign = 'center';
       const who = this.mode === 'versus' ? '' : this.active === 0 ? (this.mode === 'watch' ? '왼쪽 CPU 선택 중 · ' : '내 캐릭터 선택 중 · ') : '상대 CPU 선택 중 · ';
       ctx.fillText(`${who}이동: 방향 / 결정: 약공격(J) 또는 Enter / 취소: 특수(L) / 타이틀: ESC`, C.WIDTH / 2, C.HEIGHT - 12);
     }
   }
 
   function drawInfo(ctx, def, x, y, w, h, wide) {
-    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(27,27,47,0.82)'; ctx.strokeStyle = '#1b1b2f'; ctx.lineWidth = 4;
+    R.roundRect(ctx, x, y, w, h, 16); ctx.fill(); ctx.stroke();
     ctx.textAlign = 'left';
-    ctx.font = `900 20px ${FONT}`; ctx.fillStyle = '#fff';
+    ctx.font = `20px ${FONT}`; ctx.fillStyle = '#fff';
     ctx.fillText(`${def.name}`, x + 14, y + 26);
     const nw = ctx.measureText(def.name).width;
-    ctx.font = `700 14px ${FONT}`; ctx.fillStyle = '#ffd166';
+    ctx.font = `14px ${FONT}`; ctx.fillStyle = '#ffd166';
     ctx.fillText(`${def.subject ? '[' + def.subject + '] ' : ''}${def.title}`, x + 22 + nw, y + 26);
-    ctx.font = `500 13px ${FONT}`; ctx.fillStyle = '#cfd8e8';
+    ctx.font = `13px ${FONT}`; ctx.fillStyle = '#cfd8e8';
     ctx.fillText(def.description || '', x + 14, y + 47, w - 28);
     let ty = y + 70;
     if (def.passive && def.passive.name) {
-      ctx.fillStyle = '#9ad0ff'; ctx.font = `700 13px ${FONT}`;
+      ctx.fillStyle = '#9ad0ff'; ctx.font = `13px ${FONT}`;
       ctx.fillText(`패시브 「${def.passive.name}」 ${def.passive.description || ''}`, x + 14, ty, w - 28);
       ty += 20;
     }
     const items = def.specials.map((s) => [s.name, commandText(s.parsed) + (s.air ? ' (공중)' : '') + (s.resourceCost ? ` [${def.resource ? def.resource.name : '게이지'} ${s.resourceCost}]` : '')]);
     if (def.super) items.push([`★ ${def.super.name}`, commandText(def.super.parsed) + ' (필살 100%)']);
-    ctx.font = `600 13px ${FONT}`;
+    ctx.font = `13px ${FONT}`;
     const colW = wide ? (w - 28) / 2 : w - 28;
     items.forEach((it, i) => {
       const col = wide ? i % 2 : 0, row = wide ? Math.floor(i / 2) : i;
@@ -348,10 +351,10 @@
         const w = m.winner;
         ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 160, C.WIDTH, 190);
         R.bigText(ctx, `${w.def.name} 최종 승리!`, 215, '#ffd166', 54);
-        ctx.font = `700 20px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+        ctx.font = `20px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
         ctx.fillText(`"${w.bubble ? w.bubble.text : IF.Util.pick(w.def.quotes.win)}"`, C.WIDTH / 2, 275);
         if (m.phaseFrame > 90) {
-          ctx.font = `700 16px ${FONT}`; ctx.fillStyle = '#cfe8ff';
+          ctx.font = `16px ${FONT}`; ctx.fillStyle = '#cfe8ff';
           ctx.fillText('J / Enter: 재대결     L / ESC: 캐릭터 선택', C.WIDTH / 2, 325);
         }
       }
@@ -372,7 +375,7 @@
       ctx.moveTo(x0, y); ctx.lineTo(x0 + C.WIDTH, y - 30); ctx.lineTo(x0 + C.WIDTH, y + 110); ctx.lineTo(x0, y + 140); ctx.closePath(); ctx.fill();
       ctx.restore();
       R.bigText(ctx, s.name, y + 55, '#fff', 54);
-      ctx.font = `700 18px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#111';
+      ctx.font = `18px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#111';
       ctx.fillText(`${f.def.name} — "${s.quote}"`, C.WIDTH / 2, y + 100);
     }
     drawPause(ctx) {
@@ -383,10 +386,10 @@
         const x = i === 0 ? 30 : C.WIDTH / 2 + 10, w = C.WIDTH / 2 - 40;
         let y = 80;
         ctx.textAlign = 'left';
-        ctx.font = `900 18px ${FONT}`; ctx.fillStyle = i === 0 ? '#ff7b7b' : '#7fb8ff';
+        ctx.font = `18px ${FONT}`; ctx.fillStyle = i === 0 ? '#ff7b7b' : '#7fb8ff';
         ctx.fillText(`${i === 0 ? '1P' : '2P'} ${def.name} (${def.title})`, x, y); y += 24;
         if (def.passive && def.passive.name) {
-          ctx.font = `600 13px ${FONT}`; ctx.fillStyle = '#9ad0ff';
+          ctx.font = `13px ${FONT}`; ctx.fillStyle = '#9ad0ff';
           ctx.fillText(`패시브 「${def.passive.name}」`, x, y); y += 17;
           ctx.fillStyle = '#cfd8e8';
           ctx.fillText(def.passive.description || '', x, y, w); y += 22;
@@ -394,19 +397,19 @@
         const rows = def.specials.map((s) => [s.name, commandText(s.parsed), s.description]);
         if (def.super) rows.push(['★ ' + def.super.name, commandText(def.super.parsed), def.super.description]);
         for (const r of rows) {
-          ctx.font = `700 14px ${FONT}`; ctx.fillStyle = r[0].startsWith('★') ? '#ff9ff3' : '#fff';
+          ctx.font = `14px ${FONT}`; ctx.fillStyle = r[0].startsWith('★') ? '#ff9ff3' : '#fff';
           ctx.fillText(r[0], x, y);
           ctx.fillStyle = '#ffd166'; ctx.fillText(r[1], x + 170, y); y += 17;
-          if (r[2]) { ctx.font = `500 12px ${FONT}`; ctx.fillStyle = '#a9b7cf'; ctx.fillText(r[2], x + 10, y, w - 10); y += 18; }
+          if (r[2]) { ctx.font = `12px ${FONT}`; ctx.fillStyle = '#a9b7cf'; ctx.fillText(r[2], x + 10, y, w - 10); y += 18; }
         }
         y += 6;
-        ctx.font = `600 12px ${FONT}`; ctx.fillStyle = '#8fa3c4';
+        ctx.font = `12px ${FONT}`; ctx.fillStyle = '#8fa3c4';
         const n = def.moves;
         ctx.fillText(`노멀기: 약 ${n.L.name} / 강 ${n.H.name} / 특 ${n.S.name}`, x, y, w); y += 16;
         ctx.fillText(`앉아: ${n.cL.name} / ${n.cH.name} / ${n.cS.name}`, x, y, w); y += 16;
         ctx.fillText(`점프: ${n.jL.name} / ${n.jH.name} / ${n.jS.name}`, x, y, w);
       });
-      ctx.font = `600 14px ${FONT}`; ctx.fillStyle = '#cfe8ff'; ctx.textAlign = 'center';
+      ctx.font = `14px ${FONT}`; ctx.fillStyle = '#cfe8ff'; ctx.textAlign = 'center';
       ctx.fillText('ESC: 계속   Backspace: 캐릭터 선택   T: 타이틀   F1: 판정 박스', C.WIDTH / 2, C.HEIGHT - 18);
     }
   }

@@ -34,21 +34,24 @@ IF.registerCharacter({
     height: 1.0,      // 키 (그림 + 피격 판정 크기)
   },
 
-  // ---------------- 외형 (이미지 없이 코드로 그림) ----------------
+  // ---------------- 외형 (캐주얼 스틱맨, 이미지 없이 코드로 그림) ----------------
   visual: {
+    stick: '#3d7bff',     // ★ 스틱맨 몸 색 (캐릭터 대표색). 없으면 suit 색 사용
+    ink: '#1b1b2f',       // 외곽선 색
+    headSize: 1.0,        // 머리 크기 배율
     skin: '#f2c9a0',
-    hair: '#222222',
+    hair: '#222222',      // 머리 위 실루엣 색
     hairStyle: 'short',   // short | long | bald | spiky | bun | wavy
     suit: '#2b3a67',      // 상의
     pants: '#1d2333',
     shirt: '#ffffff',
-    tie: '#c0392b',       // null 이면 넥타이 없음
-    coat: false,          // true 또는 색상('#fff') → 긴 가운
+    tie: '#c0392b',       // 몸통 위 넥타이 (null 이면 없음)
+    coat: false,          // true 또는 색상('#fff') → 뒤로 펄럭이는 가운
     glasses: false,
     prop: 'marker',       // pointer(지시봉) | book | marker | flask | mic | none
     propColor: null,
-    bulk: 1.0,            // 체격 (0.8 ~ 1.3)
-    aura: '#ffd166',      // 초필 연출/히트 이펙트 색
+    bulk: 1.0,            // 선 굵기 = 체격 (0.8 ~ 1.3)
+    aura: '#ffd166',      // 초필 연출 / 공격 궤적 / 히트 이펙트 색
   },
 
   // ---------------- 전용 스테이지 (칠판 문구) ----------------

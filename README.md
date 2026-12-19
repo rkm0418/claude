@@ -33,6 +33,11 @@
 
 전부 가상의 인물이다.
 
+## 그림 / 폰트
+
+- 캐릭터는 캐주얼 스틱맨 스타일 (굵은 외곽선, 관절이 꺾이는 팔다리, 공격 궤적)
+- 폰트: [주아체(Jua)](https://fonts.google.com/specimen/Jua) — SIL Open Font License, `fonts/` 에 포함되어 오프라인에서도 동작
+
 ## 나만의 강사 추가하기
 
 1. `characters/_template.js` 를 복사 → `characters/내강사.js`
@@ -52,7 +57,8 @@ js/core/input.js        키보드 + 커맨드(236L 등) 판정
 js/core/fighter.js      캐릭터 상태머신, 물리, 기술 진행, 버프
 js/core/combat.js       발사체, 히트/가드/카운터/콤보 보정 처리
 js/core/effects.js      파티클, 화면 흔들림, 효과음(WebAudio)
-js/core/renderer.js     캐릭터·배경·HUD 그리기 (이미지 에셋 없음)
+js/core/renderer.js     스틱맨·배경·HUD 그리기 (이미지 에셋 없음)
+fonts/                  주아체 + 라이선스
 js/core/ai.js           CPU (실제 키 입력을 흉내 냄)
 js/core/match.js        라운드/타이머/KO/초필 연출
 js/scenes/scenes.js     타이틀 / 캐릭터 선택 / 대전 화면
